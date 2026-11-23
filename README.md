@@ -285,8 +285,8 @@ endpoints, ignoring `servo_direction`), then:
 4. Re-comment the buttons.
 
 At 50 Hz: 5 % = 1000 µs, 7.5 % = 1500 µs, 10 % = 2000 µs. Current per-rig trims:
-gate 1 `5%` / `10.6%` (step `0.047`), gate 2 `5.4%` / `10.3%`, gate 3 `5.1%` /
-`10.0%`. Gate 4 ships gate 1's values and **still needs calibration on its own rig**.
+gate 1 `5.1%` / `10.6%`, gate 2 `5.4%` / `10.3%`, gate 3 `5.1%` / `10.0%`,
+gate 4 `5.4%` / `10.7%`; `sweep_step` is `0.045` on all four.
 
 ### 5. Calibrate the current thresholds
 
@@ -407,7 +407,7 @@ boot-close) every 5 minutes even though ESP-NOW itself would have kept working.
 
 - [ ] Wire the ACS712s and dividers; calibrate per-line thresholds against real draw.
 - [ ] Verify the gate 2 C6 pin overrides against the actual wiring.
-- [ ] Calibrate gate 4's servo trim (currently a copy of gate 1's values).
+- [x] Gate 4's servo trim calibrated on its rig (`5.4%` / `10.7%`).
 - [ ] Set `wifi_bssid` and uncomment the bssid pin if the mesh mis-channels.
 - [ ] Pin the mesh 2.4 GHz channel; delete stale HA entities left by renames.
 - [ ] Confirm `collector_start_delay` ≥ real gate travel time.

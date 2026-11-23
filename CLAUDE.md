@@ -122,8 +122,8 @@ optional `wifi_bssid_2g`.
   outputs are connected. Thresholds need per-line calibration against real
   machine draw (30 A parts have the family's highest noise floor in amps).
 - **Servo endpoints** are per-rig and live in each gate file: gate 1
-  `5%`/`10.6%` (step `0.047`), gate 2 `5.4%`/`10.3%`, gate 3 `5.1%`/`10.0%`;
-  gate 4 is a copy of gate 1's trim, not yet calibrated. Package defaults
+  `5.1%`/`10.6%`, gate 2 `5.4%`/`10.3%`, gate 3 `5.1%`/`10.0%`, gate 4
+  `5.4%`/`10.7%`; `sweep_step` is `0.045` on all four. Package defaults
   remain `4.1%`/`9.15%`. Use the commented Test Min/Max Endpoint buttons
   to trim.
 
@@ -183,7 +183,7 @@ boot-close) every 5 min even though ESP-NOW itself would keep working.
 - [ ] Wire ACS712s + dividers; calibrate per-line on/off thresholds from the
       throttled amp sensors (idle floor vs smallest machine draw).
 - [ ] Verify gate2 C6 pin overrides against actual wiring.
-- [ ] Calibrate gate4 servo trim (currently a copy of gate1's values).
+- [x] Gate4 servo trim calibrated on its rig (`5.4%`/`10.7%`).
 - [ ] Set `wifi_bssid` + uncomment bssid pins if the mesh mis-channels.
 - [ ] Pin the mesh 2.4 GHz channel; delete stale HA entities from renames.
 - [x] Gate travel measured < 1 s under load; `collector_start_delay` set to
