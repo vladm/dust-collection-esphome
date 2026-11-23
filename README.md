@@ -104,9 +104,12 @@ until the cover is closed from HA, which hands the gate back to the hub. The
 fail-safe close and a reboot also clear the override. The override only moves the
 gate; use "Remote Collection" on the hub to run the collector.
 
-Boot drives the valve straight to closed; `open_valve` / `close_valve` therefore
-`script.stop: boot_close` first, otherwise `boot_close`'s 2 s delay could resume
-*after* an early ESP-NOW open and clobber the position. The servo detaches at the
+Boot waits `boot_close_delay` (staggered between gates that share a PSU), then
+drives the valve straight to closed and holds 1 s. `open_valve` therefore does
+`script.stop: boot_close` first, otherwise `boot_close`'s delays could resume
+*after* an early ESP-NOW open and clobber the position; `close_valve` does
+`script.wait: boot_close` instead, since the boot close already is a close and
+the position is unknown until it finishes. The servo detaches at the
 closed seat (the seat holds it) but **stays attached at open** — detaching there
 caused a few-degree fall-back.
 
@@ -323,6 +326,7 @@ Gate settings, in `dust-gate-common.yaml` (override per device):
 |---|---|---|
 | `line_channel` | — | Which hub line this gate follows |
 | `failsafe_timeout_ms` | `15000` | Silence before the fail-safe close |
+| `boot_close_delay` | `0s` | Wait before the boot close; `1.5s` on gates 2 and 4 (PSU partners of 1 and 3) |
 | `sweep_step` | `0.045` | Position change per 20 ms tick (≈0.8 s sweep) |
 | `servo_direction` | `1.0` | `-1.0` reverses travel |
 | `level_min` / `level_max` | `4.1%` / `9.15%` | Closed / open endpoints |

@@ -14,10 +14,11 @@ substitutions:
 #  led_opened_pin: GPIO10
 #  led_closed_pin: GPIO1
   # Servo trim — calibrate per rig:
-  sweep_step: "0.047"
+  sweep_step: "0.045"
   servo_direction: "1.0"
   level_min: "5.4%"
   level_max: "10.7%"
+  boot_close_delay: "1.5s"   # shares a PSU with gate 3 (0s default): stagger
 
 packages:
   dust_gate: !include dust-gate-common.yaml

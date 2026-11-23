@@ -18,6 +18,7 @@ substitutions:
   servo_direction: "1.0"
   level_min: "5.4%"
   level_max: "10.3%"
+  boot_close_delay: "1.5s"   # shares a PSU with gate 1 (0s default): stagger
 
 packages:
   dust_gate: !include dust-gate-common.yaml

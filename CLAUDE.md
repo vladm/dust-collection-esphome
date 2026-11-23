@@ -78,9 +78,13 @@ the cover's `open_action` sets it, `close_action` clears it; while set, the
 line `on_release` close and the reconciliation close branch are skipped, so
 a gate opened from HA stays open until closed from HA. Fail-safe and reboot
 clear it. Gate-only — the hub is unaware; collector needs Remote Collection.
-Boot closes the valve; `open_valve`/`close_valve`
-must `script.stop: boot_close` (boot race fix — boot_close's 2 s delay would
-otherwise resume after an early ESP-NOW open and clobber position to closed).
+Boot closes the valve after `boot_close_delay` (default 0 s; gates 2 and 4
+use 1.5 s — gates 1+2 and 3+4 each share a PSU, and simultaneous seat-stall at
+power-on browned it out), then holds the closed signal 1 s. `open_valve`
+must `script.stop: boot_close` (boot race fix — boot_close's delays would
+otherwise resume after an early ESP-NOW open and clobber position to closed);
+`close_valve` instead does `script.wait: boot_close` (it is already a close;
+stopping it would sweep from the unknown boot position, `servo_pos` 0.0).
 Servo detaches at closed (seat holds), stays attached at open (holding torque;
 detaching caused fall-back).
 

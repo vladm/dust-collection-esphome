@@ -37,6 +37,11 @@ substitutions:
   # ---- Shared across all gates ----
   hub_name: esp32-dust-hub          # must match esphome: name on the hub
   failsafe_timeout_ms: "15000"      # 15-second fail-safe window
+  # Wait before the boot close. Gates sharing a PSU must differ by more
+  # than the 1 s boot hold so their servos never load the supply together
+  # (simultaneous seat-stall + Wi-Fi startup browned out a shared PSU).
+  # Override per device: first gate on a PSU 0s, second 1.5s.
+  boot_close_delay: "0s"
   # Position change per 20 ms loop tick (full range is -1.0..+1.0).
   # 0.02 = slow 2 s sweep; 0.05 = ~0.8 s, servo runs at its natural speed.
   sweep_step: "0.045"
@@ -309,7 +314,7 @@ script:
     then:
       - script.stop: close_valve
       - script.stop: boot_close   # cancel boot reference if still pending:
-                                  # its 2 s delay would otherwise resume
+                                  # its delays would otherwise resume
                                   # AFTER an early ESP-NOW open and clobber
                                   # the position back to closed (boot race)
       - globals.set: { id: is_moving, value: 'true' }
@@ -336,7 +341,9 @@ script:
     mode: restart
     then:
       - script.stop: open_valve
-      - script.stop: boot_close   # cancel boot reference if still pending
+      - script.wait: boot_close   # boot reference IS a close: let it finish.
+                                  # Stopping it would sweep from the unknown
+                                  # boot position (servo_pos 0.0 = jump to mid)
       - globals.set: { id: is_moving, value: 'true' }
       - while:
           condition:
@@ -360,10 +367,11 @@ script:
   - id: boot_close
     then:
       - globals.set: { id: is_moving, value: 'true' }
+      - delay: ${boot_close_delay}   # stagger vs PSU partner; servo still detached
       - servo.write:
           id: valve_servo
           level: !lambda 'return ${servo_direction}f * -1.0f;'  # closed position
-      - delay: 2s          # ample time for a full 180deg travel under load
+      - delay: 1s          # full travel measured < 1 s under load
       - servo.detach: valve_servo
       - globals.set: { id: servo_pos, value: '-1.0' }
       - globals.set: { id: is_moving, value: 'false' }

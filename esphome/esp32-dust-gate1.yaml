@@ -14,9 +14,9 @@ substitutions:
 #  led_opened_pin: GPIO10
 #  led_closed_pin: GPIO1
   # Servo trim — calibrate per rig:
-  sweep_step: "0.047"
+  sweep_step: "0.045"
   servo_direction: "1.0"
-  level_min: "5%"
+  level_min: "5.1%"
   level_max: "10.6%"
 
 packages:
