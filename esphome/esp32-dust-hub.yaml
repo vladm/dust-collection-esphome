@@ -691,6 +691,15 @@ script:
 # edge was missed. Start requests still pass through the 30 s lockout.
 # ---------------------------------------------------------------------
 interval:
+  # Switch inputs in the log alongside the line-current readings.
+  - interval: ${report_interval}
+    then:
+      - logger.log:
+          level: INFO   # default DEBUG is below the logger level
+          format: "Switches: manual=%s external=%s"
+          args:
+            - 'ONOFF(id(manual_collection).state)'
+            - 'ONOFF(id(external_collection).state)'
   - interval: 5s
     then:
       - if:
