@@ -494,6 +494,7 @@ binary_sensor:
       number: ${manual_switch_pin}
       mode: INPUT_PULLUP
       inverted: true
+    use_interrupt: false   # poll every loop; see external_collection
     # Publish the physical position at boot so a switch left latched ON
     # is honored after a reboot (fires on_press -> start after lockout).
     trigger_on_initial_state: true
@@ -532,6 +533,10 @@ binary_sensor:
       number: ${external_switch_pin}
       mode: INPUT_PULLUP
       inverted: true
+    # Poll every loop instead of edge interrupts: a boot-time read that
+    # caught the pin low (pull-up still charging the 5 m wire) stuck ON
+    # until the next edge — phantom external demand on ~half of cold boots.
+    use_interrupt: false
     trigger_on_initial_state: true
     filters:
       - delayed_on: 30ms      # contact debounce
