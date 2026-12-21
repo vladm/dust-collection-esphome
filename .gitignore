@@ -27,6 +27,7 @@ _autosave-*
 *.kicad_sch-bak
 *.kicad_pcb-bak
 *.kicad_prl
+.history/
 fp-info-cache
 *-cache.lib
 *-rescue.lib

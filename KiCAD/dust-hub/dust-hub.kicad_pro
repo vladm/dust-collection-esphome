@@ -662,13 +662,22 @@
       {
         "filename": "dust-hub.kicad_sch",
         "name": "dust-hub",
-        "uuid": "00000000-0000-0000-0000-000000000000"
+        "uuid": "6907ff8b-9afd-4d9e-be5a-a18a9b20129f"
       }
     ],
     "used_designators": "",
     "variants": []
   },
-  "sheets": [],
+  "sheets": [
+    [
+      "6907ff8b-9afd-4d9e-be5a-a18a9b20129f",
+      "dust-hub"
+    ],
+    [
+      "24ce9031-4a63-4f7d-9a01-e69b7f4f8323",
+      "Hub (controller)"
+    ]
+  ],
   "text_variables": {},
   "tuning_profiles": {
     "meta": {
