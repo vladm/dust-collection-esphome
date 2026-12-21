@@ -1,6 +1,6 @@
 # Validates every device config with `esphome config` (full schema
-# validation, no compile) inside the ESPHome Docker image pinned to the
-# release the fleet runs. Bump the image tag when upgrading ESPHome.
+# validation, no compile) inside the latest ESPHome Docker image (unpinned:
+# always the current release).
 name: Validate ESPHome configs
 
 on:
@@ -19,7 +19,7 @@ jobs:
     name: esphome config
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/esphome/esphome:2026.9.0
+      image: ghcr.io/esphome/esphome:latest
     steps:
       - uses: actions/checkout@v7
 

@@ -8,7 +8,7 @@ collector on a relay.
 All control logic runs on the ESP32s themselves — **Home Assistant is optional**.
 HA (or the ESPHome dashboard) is used only for monitoring, calibration and remote
 override; if the network or HA is down, the system still senses, gates and
-collects. Validated against **ESPHome 2026.9.0**.
+collects. Validated against the **latest ESPHome release** (unpinned).
 
 I've published parametric enclosure model for [gate control here](https://makerworld.com/en/models/3235178-dust-blast-gate-control-box-parametric).
 You can find several models online for ball valve blast gates and design an interface
@@ -298,11 +298,10 @@ not be zero.
 ## CI validation
 
 Every push or PR touching `esphome/**` runs `esphome config` on all five device
-configs (`.github/workflows/validate.yml`) inside the ESPHome Docker image pinned to
-the release the fleet runs — full schema validation without the slow ESP-IDF
+configs (`.github/workflows/validate.yml`) inside the latest ESPHome Docker image
+(unpinned) — full schema validation without the slow ESP-IDF
 compile. `dust-gate-common.yaml` is covered through each gate that includes it, and
-the git-ignored `secrets.yaml` is stood in for by the sample file. When upgrading
-ESPHome, bump the image tag in the workflow together with the fleet.
+the git-ignored `secrets.yaml` is stood in for by the sample file.
 
 ## Tuning
 
