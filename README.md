@@ -227,6 +227,27 @@ present — without it, use `0.066 -> 1.0`.
 > outputs are connected. Do not wire the real collector to the relay until the
 > sensors are in — phantom demand will run it.
 
+### KiCad board design (firmware not migrated yet)
+
+`KiCAD/dust-hub` and `KiCAD/dust-gate` hold the PCB schematics for the next
+hardware revision (shared symbols/footprints in `KiCAD/lib`). The pinouts,
+drawings and YAML above still describe the current hand-wired build. Firmware
+changes needed when switching to the new boards:
+
+- **Hub (`esp32-dust-hub.yaml`)**: the MCU becomes a Waveshare ESP32-C5-MINI-KIT,
+  so set a C5 `board:` and add `wifi: band_mode: 2.4GHZ`. Pin substitutions:
+  `adc_line1_pin`..`adc_line4_pin` = GPIO1, GPIO3, GPIO4, GPIO5;
+  `collector_relay_pin` = GPIO10 (unchanged); `collector_led_pin` = GPIO9;
+  `external_switch_pin` = GPIO23; `manual_switch_pin` = GPIO24. The board is now
+  powered from mains through an on-board Mean Well IRM-10-5 (no firmware impact).
+- **Gates (`dust-gate-common.yaml`)**: servo and LED pins on the XIAO C5 are
+  unchanged (GPIO10/9/8). Add the new "manual open" push-button: momentary NO on
+  GPIO23 (XIAO D4) to GND, `INPUT_PULLUP`, inverted, with a software debounce
+  filter. Decide its behaviour first (toggle, or hold-open like the HA override).
+  Gate 2 (C6) needs its own button pin override.
+- **Docs**: update the pinout tables above and CLAUDE.md, and replace
+  `media/hub-schematic.svg` / `media/gate-schematic.svg` with KiCad exports.
+
 ## Setup
 
 ### 1. Secrets

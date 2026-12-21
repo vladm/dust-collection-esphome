@@ -17,3 +17,20 @@ ENV/
 # IDE / OS
 .vscode/
 .DS_Store
+
+# KiCad temp / per-user files
+*.lck
+*-backups/
+_autosave-*
+\#auto_saved_files\#
+*.bak
+*.kicad_sch-bak
+*.kicad_pcb-bak
+*.kicad_prl
+fp-info-cache
+*-cache.lib
+*-rescue.lib
+*-rescue.kicad_sym
+
+# KiCad project library (re-include: **/lib/ above would hide it)
+!/KiCAD/lib/

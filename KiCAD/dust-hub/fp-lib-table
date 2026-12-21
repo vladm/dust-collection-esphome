@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "dust-collection") (type "KiCad") (uri "${KIPRJMOD}/../lib/dust-collection.pretty") (options "") (descr ""))
+)
