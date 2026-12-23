@@ -35,3 +35,8 @@ fp-info-cache
 
 # KiCad project library (re-include: **/lib/ above would hide it)
 !/KiCAD/lib/
+
+# Downloaded 3D models (LCSC C2857903, grabcad.com/library/acs-712-1):
+# redistribution terms unchecked, keep local
+KiCAD/lib/dust-collection.3dshapes/MeanWell_IRM-10-5.step
+KiCAD/lib/dust-collection.3dshapes/ACS712_Module.step
