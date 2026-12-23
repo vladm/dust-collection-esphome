@@ -2346,7 +2346,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+		(property "Footprint" "dust-collection:C_Disc_D5.0mm_W2.5mm_P5.00mm_CNC"
 			(at 99.06 77.47 0)
 			(hide yes)
 			(effects
@@ -2466,7 +2466,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+		(property "Footprint" "dust-collection:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal_CNC"
 			(at 162.56 92.71 0)
 			(hide yes)
 			(effects
@@ -2526,7 +2526,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+		(property "Footprint" "dust-collection:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal_CNC"
 			(at 172.72 95.25 0)
 			(hide yes)
 			(effects
