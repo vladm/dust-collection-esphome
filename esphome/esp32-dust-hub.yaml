@@ -1,20 +1,21 @@
 # =====================================================================
 # esp32-dust-hub.yaml  —  Dust collection hub (ESP-NOW provider)
-# Board: ESP32-C6 dev board (native ADC, no external ADC needed)
+# Board: Waveshare ESP32-C5-MINI-KIT on the KiCAD/dust-hub PCB
+#        (the hand-wired ESP32-C6 build lives in ver-1/)
 #
-# PIN BUDGET (ESP32-C6; ADC1 lives on GPIO0..GPIO6):
-#   GPIO0..GPIO3 ..... ACS712 line 1..4 (via 10k/10k dividers)
-#   GPIO10 ........... dust collector relay
-#   GPIO11 ........... latching external switch (to GND): collector
+# PIN BUDGET (ESP32-C5; ADC1 lives on GPIO1..GPIO6):
+#   GPIO1/3/4/5 ...... ACS712 line 1..4 (via 10k/10k dividers)
+#   GPIO9 ............ "collector on" indicator LED (J109)
+#   GPIO10 ........... dust collector relay module (J106)
+#   GPIO23 ........... latching external switch (J107, to GND): collector
 #                      + opens the gate selected by external_gate_num
-#   GPIO18 ........... "collector on" indicator LED
-#   GPIO19 ........... latching manual switch (to GND)
-#   (GPIO4/GPIO5 are also ADC-capable but double as strapping/JTAG
-#    pins — left free. GPIO8/GPIO9 are boot strapping pins — avoid.)
+#   GPIO24 ........... latching manual switch (J108, to GND)
+#   (GPIO2/3/7/25/26 are strapping pins. GPIO3 only selects the SDIO
+#    sampling edge, so using it for line 2 is harmless.)
 #
-# The C6 is 2.4 GHz-only, so the hub cannot wander to 5 GHz — the
-# dual-band pinning requirement applies to the three XIAO ESP32-C5
-# valve nodes (gates 1, 3, 4). Mesh channel pinning still recommended.
+# The C5 is dual-band: band_mode: 2.4GHZ below keeps the hub on
+# 2.4 GHz, or ESP-NOW to the gates goes deaf. Mesh channel pinning
+# still recommended.
 #
 # Role:
 #   * Senses current on 4 machine supply wires via ACS712-30A
@@ -72,15 +73,15 @@ substitutions:
   collector_min_off: "30"     # seconds (plain number): minimum time OFF
                               # before next ON
 
-  # --- Pins (ESP32-C6) ---
-  adc_line1_pin: GPIO0
-  adc_line2_pin: GPIO1
-  adc_line3_pin: GPIO2
-  adc_line4_pin: GPIO3
+  # --- Pins (ESP32-C5-MINI-KIT, KiCAD/dust-hub PCB) ---
+  adc_line1_pin: GPIO1
+  adc_line2_pin: GPIO3
+  adc_line3_pin: GPIO4
+  adc_line4_pin: GPIO5
   collector_relay_pin: GPIO10
-  manual_switch_pin: GPIO19   # latching switch to GND
-  collector_led_pin: GPIO18   # GPIO -> resistor -> LED -> GND
-  external_switch_pin: GPIO11 # latching switch to GND (collector + one gate)
+  manual_switch_pin: GPIO24   # latching switch to GND
+  collector_led_pin: GPIO9    # GPIO -> resistor -> LED -> GND
+  external_switch_pin: GPIO23 # latching switch to GND (collector + one gate)
   external_gate_num: "4"      # which gate (1-4) the external switch opens
 
 esphome:
@@ -89,7 +90,7 @@ esphome:
   min_version: "2026.9.0"
 
 esp32:
-  board: esp32-c6-devkitc-1   # adjust to your exact C6 board
+  board: esp32-c5-devkitc-1   # Waveshare ESP32-C5-MINI-KIT
   framework:
     type: esp-idf
 
@@ -116,6 +117,9 @@ ota:
     #password: !secret ota_password
 
 wifi:
+  # C5-only: hard-restrict the dual-band radio to 2.4 GHz so the hub can
+  # never associate to 5 GHz and take ESP-NOW off the gates' channel.
+  band_mode: 2.4GHZ
   networks:
     - ssid: !secret wifi_ssid
       password: !secret wifi_password
@@ -123,7 +127,7 @@ wifi:
       # NOTE: bssid is only valid inside a networks: entry, never at
       # the wifi: top level. Take the BSSID from the mesh UI's 2.4 GHz
       # radio listing (each band has its own BSSID).
-      # bssid: !secret wifi_bssid
+      # bssid: !secret wifi_bssid_2g
   domain: !secret wifi_domain
   reboot_timeout: 5min
   power_save_mode: none

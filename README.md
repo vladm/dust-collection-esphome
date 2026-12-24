@@ -14,6 +14,10 @@ I've published parametric enclosure model for [gate control here](https://makerw
 You can find several models online for ball valve blast gates and design an interface
 adapter between gate controlling module and ball valve.
 
+> This describes the **current PCB build** (`KiCAD/`, all ESP32-C5). The earlier
+> hand-wired build, with its firmware, pinouts and schematics, is preserved in
+> [`ver-1/`](ver-1/README.md).
+
 ## What it does
 
 - Detects which machine is running from AC current (ACS712 hall sensors, RMS with
@@ -21,13 +25,15 @@ adapter between gate controlling module and ball valve.
 - Opens only the blast gate for that machine; when the machine stops, the gate is
   held open through the collector run-on and closes only after the relay drops
   (unless another machine takes over, in which case it closes right away).
-- Sequences the collector: gate opens first (1 s), collector runs on for 15 s after
-  the last machine stops, and a 30 s minimum-off lockout protects the motor.
+- Sequences the collector: the gate opens as the collector spins up, the collector
+  runs on after the last machine stops to clear the ducts, and a minimum-off lockout
+  protects the motor. [Tuning](#tuning) lists starting ranges for every timing.
 - Manual paths: a latching hardware switch at the collector, a second latching
   "external" switch that also opens one configured gate (`external_gate_num`,
-  currently gate 4) with full machine-path sequencing — head start, run-on, gate
+  currently gate 4) with full machine-path sequencing — start delay, run-on, gate
   held open until the relay drops — plus a "Remote Collection" switch for HA/voice.
-- Fails safe: gates close if the hub goes quiet for 15 s, and every node closes its
+- A push-button at each gate opens that gate while it is held down.
+- Fails safe: gates close if the hub goes quiet, and every node closes its
   valve and starts the relay OFF on boot.
 
 ## Architecture
@@ -35,12 +41,12 @@ adapter between gate controlling module and ball valve.
 ```
                      ESP-NOW broadcast (XXTEA-encrypted, rolling code)
   esp32-dust-hub  ──────────────────────────────────────────────►  esp32-dust-gate1..4
-  (ESP32-C6 devkit)                                                (gate 2: ESP32-C6 devkit,
-   • 4x ACS712-30A current sensors (ADC GPIO0..3)                   gates 1/3/4: XIAO ESP32-C5)
-   • dust collector relay (GPIO10)                                  • MG996R servo ball valve
-   • latching external switch (GPIO11): collector + one gate        • cover entity (damper)
-   • collector-on LED (GPIO18)                                      • open/closed LEDs
-   • latching manual switch (GPIO19)
+  (Waveshare ESP32-C5-MINI-KIT)                                    (Seeed XIAO ESP32-C5)
+   • 4x ACS712-30A current sensors (ADC GPIO1/3/4/5)                • MG996R servo ball valve
+   • dust collector relay (GPIO10)                                  • cover entity (damper)
+   • latching external switch (GPIO23): collector + one gate        • open/closed LEDs
+   • collector-on LED (GPIO9)                                       • manual open push-button
+   • latching manual switch (GPIO24)
 ```
 
 - **Transport** — native ESPHome `espnow` + `packet_transport` in broadcast mode.
@@ -50,13 +56,13 @@ adapter between gate controlling module and ball valve.
 - **Security** — XXTEA encryption with a shared PSK plus `rolling_code_enable` for
   replay protection.
 - **Traffic** — state changes transmit immediately; a full-state reconciliation
-  broadcast goes out every 5 s; the heartbeat (uptime sensor) every 2 s.
+  broadcast and a more frequent heartbeat (uptime sensor) go out periodically.
 
 ### Hub control logic
 
-Per line: `adc` (8-sample average) → `ct_clamp` (AC RMS, cancels the ACS712 DC
+Per line: `adc` (multi-sample average) → `ct_clamp` (AC RMS, cancels the ACS712 DC
 offset) → `calibrate_linear` (volts → amps) → `analog_threshold` (`lineN_detect`:
-1.5 A on / 0.8 A off, 3 s `delayed_off`). What the gates receive is a template
+on/off hysteresis plus a short `delayed_off`). What the gates receive is a template
 wrapper `lineN_current` = detection OR the external switch on its configured gate,
 so the external switch opens its gate through the normal ESP-NOW path. The wrapper
 also latches through the run-on: once ON it holds while the collector relay is
@@ -68,44 +74,50 @@ gate doesn't bleed suction from the active one.
 
 Collector demand = **any machine running** OR **latching manual switch** OR
 **latching external switch** OR **"Remote Collection"**. Every path except Remote
-Collection gives the gate a 1 s travel head start before spin-up: the machine path
+Collection has a short start delay (`collector_start_delay`): the machine path
 via `delayed_on` on `any_machine_on`, the manual switch via `delayed_on` on its GPIO
 sensor, and the external switch via the internal `external_demand` template — its
 raw state opens the gate immediately, while all demand checks read the delayed view,
-so the 5 s reconciliation cannot bypass the head start. `external_demand` also
-carries the machine path's 15 s `delayed_off`, and the configured gate's wrapper
+so the periodic reconciliation cannot bypass the delay. `external_demand` also
+carries the machine path's run-on `delayed_off`, and the configured gate's wrapper
 ORs `external_demand` in directly — so on release the collector runs on with the
 gate held open, and the gate closes on the same signal edge that stops the relay
 (no reliance on the relay latch, which phantom current blips can release early
 on an uncalibrated bench).
 
 The relay itself is `internal:` — every path goes through
-the `collector_start_req` / `collector_stop` scripts, so the 30 s lockout can never
+the `collector_start_req` / `collector_stop` scripts, so the minimum-off lockout can never
 be bypassed. A start requested during the lockout is *queued*: it waits out the
 remainder and then re-checks that demand is live at that moment (a machine
 currently running, manual/external switch on, or Remote Collection on — not the
 run-on tail of a machine that already stopped). Relay and LED use
-`restore_mode: ALWAYS_OFF`, and a fresh boot implies a full 30 s lockout. A 5 s
-reconciliation interval makes the relay level-driven, so it converges on demand even
+`restore_mode: ALWAYS_OFF`, and a fresh boot implies a full lockout. A periodic
+reconciliation makes the relay level-driven, so it converges on demand even
 if a boot-time edge was missed. Actual relay state is published as
 "Dust Collector Running".
 
 ### Gate control logic
 
 `on_press` / `on_release` of the received line state run the calibrated servo sweep
-scripts. Every 5 s the gate reconciles against the hub's state, which is
-authoritative. If no hub packet arrives for **15 s**, the gate closes (one-shot,
+scripts. The gate also reconciles periodically against the hub's state, which is
+authoritative. If no hub packet arrives within `failsafe_timeout_ms`, the gate closes (one-shot,
 re-arms when the link returns) — and since the relay lives on the hub, a dead hub
 also means the collector is off.
 
 **HA override:** opening a gate's "Ball Valve" cover from Home Assistant holds it
-open — hub-driven closes (machine-off edge and the 5 s reconciliation) are skipped
+open — hub-driven closes (machine-off edge and the periodic reconciliation) are skipped
 until the cover is closed from HA, which hands the gate back to the hub. The
 fail-safe close and a reboot also clear the override. The override only moves the
 gate; use "Remote Collection" on the hub to run the collector.
 
+**Manual open button:** the gate is open while the button is held, and hub-driven
+closes are skipped meanwhile. On release it goes back to hub control: it closes, or
+stays open if its machine is running or the HA override is set. The hub-loss
+fail-safe still closes a held gate; press again to reopen it. Like the HA override
+it moves only the gate — run the collector with the hub's manual switch.
+
 Boot waits `boot_close_delay` (staggered between gates that share a PSU), then
-drives the valve straight to closed and holds 1 s. `open_valve` therefore does
+drives the valve straight to closed and holds it briefly. `open_valve` therefore does
 `script.stop: boot_close` first, otherwise `boot_close`'s delays could resume
 *after* an early ESP-NOW open and clobber the position; `close_valve` does
 `script.wait: boot_close` instead, since the boot close already is a close and
@@ -118,95 +130,108 @@ caused a few-degree fall-back.
 | Path | Role |
 |---|---|
 | `esphome/esp32-dust-hub.yaml` | Complete hub config (standalone) |
-| `esphome/dust-gate-common.yaml` | Shared gate package: all gate logic, C5 board/pin defaults |
-| `esphome/esp32-dust-gate1.yaml` | Gate 1 (XIAO C5): servo trim + `wifi: band_mode: 2.4GHZ` |
-| `esphome/esp32-dust-gate2.yaml` | Gate 2 (C6 devkit): board + pin + servo-trim overrides |
-| `esphome/esp32-dust-gate3.yaml` | Gate 3 (XIAO C5): servo trim + `wifi: band_mode: 2.4GHZ` |
-| `esphome/esp32-dust-gate4.yaml` | Gate 4 (XIAO C5): servo trim + `wifi: band_mode: 2.4GHZ` |
+| `esphome/esp32-dust-gate.yaml` | Complete gate config (standalone); copy it once per gate |
 | `esphome/secrets.yaml-sample.txt` | Template for `esphome/secrets.yaml` (git-ignored) |
 | `.github/workflows/validate.yml` | CI: `esphome config` over all device configs (Docker) |
+| `KiCAD/` | Hub and gate schematics + PCBs, shared library in `KiCAD/lib` |
+| `media/` | Schematic drawings exported from `KiCAD/` |
+| `ver-1/` | Previous hand-wired build: firmware, pinouts, schematics (reference) |
 | `CLAUDE.md` | Working notes / design rationale |
 
-Per-device gate files contain only substitutions (device name, line channel, board,
-pins, servo trim) plus `packages: !include dust-gate-common.yaml`. Main-file
-substitutions override package defaults, and local config merges over package config
-— that is how the C5 gates (1, 3, 4) add `band_mode` without touching the shared
-file.
+There is one gate config, shipped as gate 1. For each gate, copy it and set the
+"Per gate" substitutions at the top: `device_name`, `friendly_name`,
+`line_channel`, `boot_close_delay` and the servo trim. Everything below them is the
+same on every gate.
 
 ## Hardware
 
 ### Bill of materials
 
-- 5× ESP32 dev board — **any ESP32 variant works** (see board note below).
-  Reference build: 2× ESP32-C6 devkit (hub, gate 2), 3× Seeed XIAO ESP32-C5
-  (gates 1, 3, 4)
-- 4× ACS712 current sensor (**prefer the 20 A part** — see note below) + 8× divider
-  resistors (10 kΩ or 5 kΩ — see wiring below) + 4× 100 nF capacitors
-- 4× MG996R servo driving a ball-valve blast gate
-- 1× relay module rated for the collector motor, 2× latching switches (manual +
-  external), LEDs + resistors
-- 5 V supply for the sensor rail and servos (**common ground with the ESP32s**)
+Hub board (`KiCAD/dust-hub`):
+
+- 1× Waveshare ESP32-C5-MINI-KIT (the -M variant comes with headers)
+- 1× Mean Well IRM-10-5 mains supply (5 V / 2 A) + T1A 250 V 5×20 mm fuse and holder
+- 4× ACS712 current sensor module (**prefer the 20 A part** — see note below)
+- 8× 10 kΩ divider resistors (matched pairs of 5 kΩ also work) + 4× 100 nF capacitors
+- 1× relay module rated for the collector motor
+- 2× latching switches (manual + external), 1× LED + 330 Ω resistor
+
+Each gate board (`KiCAD/dust-gate`), ×4:
+
+- 1× Seeed XIAO ESP32-C5
+- 1× MG996R servo driving a ball-valve blast gate
+- 1× 1000 µF / 10 V + 1× 100 nF capacitor, 1× 1N5819 diode
+- 2× LEDs + 330 Ω resistors, 1× momentary push-button (normally open)
+- 5 V supply, 3 A; one can feed a pair of gates (stagger `boot_close_delay`)
 
 ### Board choice — C5, C6, or any other ESP32
 
-The boards above are simply what this build uses: **C5 and C6 are interchangeable
-on both the hub and the gates**, and any other ESP32 variant works as long as it
-supports ESP-NOW (they all do) and has the required number and type of GPIOs:
+The PCBs have sockets for the two C5 boards above. If you wire your own, any ESP32
+variant works as long as it supports ESP-NOW (they all do) and has the required
+number and type of GPIOs:
 
 - **Hub** — 4× ADC-capable inputs, 2× digital inputs (with internal pull-ups),
   2× digital outputs.
-- **Gate** — 1× PWM/LEDC-capable output (servo), 2× digital outputs (LEDs).
+- **Gate** — 1× PWM/LEDC-capable output (servo), 2× digital outputs (LEDs),
+  1× digital input with internal pull-up (button).
 
 The provided YAML configs are **suggestions**: set `board:` and the pin
 substitutions to match your particular board, and avoid its strapping pins. Two
 board-specific caveats: dual-band variants (the C5) must be hard-restricted to
-2.4 GHz with `band_mode: 2.4GHZ` or ESP-NOW can go deaf (see the Wi-Fi section),
+2.4 GHz with `band_mode: 2.4GHZ` or ESP-NOW can go deaf (see the Wi-Fi section) —
+remove that line for single-band chips, where the option does not exist —
 and on the classic ESP32/S-series pick **ADC1** pins for the current sensors —
 ADC2 conflicts with Wi-Fi.
 
-### Hub pinout (reference build: ESP32-C6, ADC1 = GPIO0..GPIO6)
+### Hub pinout (Waveshare ESP32-C5-MINI-KIT, ADC1 = GPIO1..GPIO6)
 
-| Pin | Function |
-|---|---|
-| GPIO0..GPIO3 | ACS712 line 1..4, via 10k/10k dividers |
-| GPIO10 | Dust collector relay |
-| GPIO11 | Latching external switch (to GND, `INPUT_PULLUP`, inverted): collector + gate `external_gate_num` |
-| GPIO18 | "Collector on" indicator LED |
-| GPIO19 | Latching manual switch (to GND, `INPUT_PULLUP`, inverted) |
-
-GPIO4/GPIO5 are ADC-capable but double as strapping/JTAG pins; GPIO8/GPIO9 are boot
-strapping pins — all left free.
-
-![Hub electrical schematic](media/hub-schematic.svg)
-
-The relay switches the collector's hot wire (COM/NO); neutral and earth go
-straight to the motor. Each ACS712 sits in series with its machine's supply
-wire (IP+/IP−, not drawn).
-
-### Gate pinout
-
-| Pin | XIAO C5 (package default) | C6 (gate 2 override) |
+| Pin | Connector | Function |
 |---|---|---|
-| Servo PWM (LEDC, 50 Hz) | GPIO10 | GPIO3 |
-| "Opened" LED | GPIO9 | GPIO10 |
-| "Closed" LED | GPIO8 | GPIO1 |
+| GPIO1, GPIO3, GPIO4, GPIO5 | U103..U106 | ACS712 line 1..4, via 10k/10k dividers |
+| GPIO9 | J109 | "Collector on" indicator LED (330 Ω on board) |
+| GPIO10 | J106 | Dust collector relay module (1 = IN, 2 = +5 V, 3 = GND) |
+| GPIO23 | J107 | Latching external switch (to GND, `INPUT_PULLUP`, inverted): collector + gate `external_gate_num` |
+| GPIO24 | J108 | Latching manual switch (to GND, `INPUT_PULLUP`, inverted) |
 
-![Gate electrical schematic](media/gate-schematic.svg)
+GPIO2/3/7/25/26 are strapping pins; GPIO3 only selects the SDIO sampling edge, so
+line 2 can use it. The kit itself uses GPIO6 (battery sense), GPIO13/14 (USB),
+GPIO27 (RGB LED) and GPIO28 (BOOT button).
 
-Drawn for the ESP32-C5 gates (1, 3, 4); gate 2 (C6) is the same circuit on the
-override pins above. Power the servo from the 5 V supply directly, not through
-the board, and keep grounds common.
+![Hub schematic](media/hub-schematic.svg)
+
+The board takes 120 V AC on J101 and makes its own 5 V for the ESP32, the sensors
+and the relay module. The relay module's COM/NO contacts switch the collector's hot
+wire off-board; neutral and earth go straight to the motor. Each machine's supply
+wire runs through its ACS712 module's own screw terminal (IP+/IP−).
+
+> **Disconnect mains before plugging USB into the hub.** The kit ties its 5 V pin
+> straight to USB VBUS and the hub board has no blocking diode, so the on-board
+> supply and the USB port would feed each other. After the first flash, use OTA.
+
+### Gate pinout (Seeed XIAO ESP32-C5)
+
+| Pin | Connector | Function |
+|---|---|---|
+| GPIO10 (D10) | J202 / J205 | Servo PWM (LEDC, 50 Hz) — 1 = GND, 2 = +5 V, 3 = PWM |
+| GPIO9 (D9) | J203-1 | "Opened" LED (330 Ω on board) |
+| GPIO8 (D8) | J203-2 | "Closed" LED (330 Ω on board) |
+| GPIO23 (D4) | J204 | Manual open push-button (momentary, to GND, `INPUT_PULLUP`, inverted) |
+
+![Gate schematic](media/gate-schematic.svg)
+
+J202 (pin header) and J205 (screw terminal) are the same servo connection; use
+either. The servo runs directly from the 5 V input, and D201 keeps USB power off it.
 
 ### ACS712 input chain (per line)
 
-See the hub schematic above: OUT → R1 (10 kΩ) → node A → R2 (10 kΩ) → GND; node A
-feeds the ESP32 ADC pin, with C1 (100 nF) from node A to GND. Sensor and ESP32
-grounds must be common.
+See the hub schematic above. For line 1: OUT → R101 (10 kΩ) → node A → R102 (10 kΩ) →
+GND; node A feeds the ESP32 ADC pin, with C101 (100 nF) from node A to GND. Lines 2..4
+repeat it with R103..R108 and C102..C104. Sensor and ESP32 grounds must be common.
 
-R1 = R2 halves the sensor output — the divider **ratio** is what matters, not the
-absolute value, so **5 kΩ pairs work just as well as 10 kΩ**. Just use the same
-nominal for both resistors of a given sensor. Keep C1 (node A → GND) close to the
-ESP32 pin; it quiets ADC sampling noise.
+Equal resistors halve the sensor output — the divider **ratio** is what matters, not
+the absolute value, so **5 kΩ pairs work just as well as 10 kΩ**. Just use the same
+nominal for both resistors of a given sensor. The capacitor sits close to the ESP32
+pin; it quiets ADC sampling noise.
 
 The ACS712-30A puts out 66 mV/A around a 2.5 V idle midpoint at 5 V. The divider
 halves that to **33 mV/A with a ~1.25 V midpoint**, which keeps the signal inside the
@@ -222,31 +247,20 @@ present — without it, use `0.066 -> 1.0`.
 > `0.050 -> 1.0` (divider) or `0.100 -> 1.0` (no divider). ±20 A of headroom covers
 > most single-phase workshop machines.
 
-> **Floating ADC pins read 1–2 phantom amps.** That is noise RMS and is expected on
+> **Floating ADC pins read phantom amps.** That is noise RMS and is expected on
 > the bench with no sensors attached; it disappears once the low-impedance ACS712
 > outputs are connected. Do not wire the real collector to the relay until the
 > sensors are in — phantom demand will run it.
 
-### KiCad board design (firmware not migrated yet)
+### Moving from the hand-wired build
 
-`KiCAD/dust-hub` and `KiCAD/dust-gate` hold the PCB schematics for the next
-hardware revision (shared symbols/footprints in `KiCAD/lib`). The pinouts,
-drawings and YAML above still describe the current hand-wired build. Firmware
-changes needed when switching to the new boards:
-
-- **Hub (`esp32-dust-hub.yaml`)**: the MCU becomes a Waveshare ESP32-C5-MINI-KIT,
-  so set a C5 `board:` and add `wifi: band_mode: 2.4GHZ`. Pin substitutions:
-  `adc_line1_pin`..`adc_line4_pin` = GPIO1, GPIO3, GPIO4, GPIO5;
-  `collector_relay_pin` = GPIO10 (unchanged); `collector_led_pin` = GPIO9;
-  `external_switch_pin` = GPIO23; `manual_switch_pin` = GPIO24. The board is now
-  powered from mains through an on-board Mean Well IRM-10-5 (no firmware impact).
-- **Gates (`dust-gate-common.yaml`)**: servo and LED pins on the XIAO C5 are
-  unchanged (GPIO10/9/8). Add the new "manual open" push-button: momentary NO on
-  GPIO23 (XIAO D4) to GND, `INPUT_PULLUP`, inverted, with a software debounce
-  filter. Decide its behaviour first (toggle, or hold-open like the HA override).
-  Gate 2 (C6) needs its own button pin override.
-- **Docs**: update the pinout tables above and CLAUDE.md, and replace
-  `media/hub-schematic.svg` / `media/gate-schematic.svg` with KiCad exports.
+- The new hub is a different ESP32, so it has a **new MAC**. Update `dust_hub_mac`
+  and reflash every gate that should follow it. The ESP-NOW protocol is unchanged, so
+  a version 1 gate works with the new hub once it has the new MAC (and vice versa).
+- Device names are the same in both versions, so new boards take over the existing
+  Home Assistant entities. Don't keep an old and a new board with the same name on
+  the network: OTA could reach the wrong one.
+- Carry each gate's servo trim over from [`ver-1/`](ver-1/README.md).
 
 ## Setup
 
@@ -267,7 +281,8 @@ cp esphome/secrets.yaml-sample.txt esphome/secrets.yaml
 | `ota_password` | OTA password |
 | `espnow_psk` | ESP-NOW XXTEA pre-shared key (same on all 5 nodes) |
 | `dust_hub_mac` | Hub MAC, registered as an ESP-NOW peer by the gates — **uppercase hex** |
-| `wifi_bssid` | Optional — pin gates to one AP's 2.4 GHz radio |
+| `web_username`, `web_password` | Login for each node's web page |
+| `wifi_bssid_2g` | Optional — pin nodes to one AP's 2.4 GHz radio |
 
 The sample's dummy values are deliberately **format-valid** (password lengths,
 32-byte base64 `api_key`, uppercase MACs) because CI validates against them —
@@ -290,14 +305,22 @@ flashing any gate — a gate with the wrong peer MAC will hear nothing.
 
 ### 3. Flash each gate
 
+Copy the gate config once per gate and set the "Per gate" substitutions, for example
+for gate 2 `device_name: esp32-dust-gate2`, `line_channel: line2_current`, and
+`boot_close_delay: "1.5s"` if it shares a 5 V supply with gate 1:
+
 ```bash
-esphome run esphome/esp32-dust-gate1.yaml
+cp esphome/esp32-dust-gate.yaml esphome/esp32-dust-gate2.yaml
+```
+
+```bash
+esphome run esphome/esp32-dust-gate2.yaml
 ```
 
 ### 4. Calibrate the servo endpoints (per rig)
 
 Endpoints are mechanical and differ per valve. Uncomment the **Test Min Endpoint** /
-**Test Max Endpoint** buttons in `dust-gate-common.yaml` (they write the raw
+**Test Max Endpoint** buttons in the gate's config (they write the raw
 endpoints, ignoring `servo_direction`), then:
 
 1. Raise `level_min` until the valve just seats closed without the servo buzzing.
@@ -305,9 +328,10 @@ endpoints, ignoring `servo_direction`), then:
 3. Set `servo_direction` to `-1.0` if the valve travels the wrong way.
 4. Re-comment the buttons.
 
-At 50 Hz: 5 % = 1000 µs, 7.5 % = 1500 µs, 10 % = 2000 µs. Current per-rig trims:
-gate 1 `5.1%` / `10.6%`, gate 2 `5.4%` / `10.3%`, gate 3 `5.1%` / `10.0%`,
-gate 4 `5.4%` / `10.7%`; `sweep_step` is `0.045` on all four.
+At 50 Hz: 5 % = 1000 µs, 7.5 % = 1500 µs, 10 % = 2000 µs. The four rigs calibrated so
+far landed between `5.1%`..`5.4%` closed and `10.0%`..`10.7%` open. The defaults
+(`5.4%` / `10.0%`) are the tightest of those, so an untrimmed gate stops short of its
+seats rather than stalling against them.
 
 ### 5. Calibrate the current thresholds
 
@@ -318,49 +342,50 @@ not be zero.
 
 ## CI validation
 
-Every push or PR touching `esphome/**` runs `esphome config` on all five device
-configs (`.github/workflows/validate.yml`) inside the latest ESPHome Docker image
-(unpinned) — full schema validation without the slow ESP-IDF
-compile. `dust-gate-common.yaml` is covered through each gate that includes it, and
-the git-ignored `secrets.yaml` is stood in for by the sample file.
+Every push or PR touching `esphome/**` or `ver-1/esphome/**` runs `esphome config`
+on all device configs (`.github/workflows/validate.yml`) inside the latest ESPHome
+Docker image (unpinned) — full schema validation without the slow ESP-IDF compile.
+The git-ignored `secrets.yaml` is stood in for by the sample file.
 
 ## Tuning
 
-Hub timings, in `esp32-dust-hub.yaml` `substitutions:`
+These are ranges to start from, not the exact shipped values; the YAML
+`substitutions:` are the source of truth. Adjust them to your machines and collector.
 
-| Substitution | Default | Meaning |
+Hub, in `esp32-dust-hub.yaml`:
+
+| Substitution | Start with | Meaning |
 |---|---|---|
-| `sample_duration` | `250ms` | RMS window (several AC cycles) |
-| `sense_interval` | `0.5s` | How often each line is measured |
-| `on_threshold` / `off_threshold` | `1.5` / `0.8` A | Machine ON/OFF hysteresis |
-| `current_off_delay` | `3s` | Rides through brief current dips |
-| `collector_start_delay` | `1s` | Gate head start before spin-up |
-| `collector_runon` | `15s` | Run-on after the last machine stops (gate stays open until the relay drops) |
-| `collector_min_off` | `30` | Minimum-off lockout, in seconds (plain number) |
-| `reconcile_interval` | `5s` | Full-state broadcast |
-| `heartbeat_interval` | `2s` | Heartbeat publish |
+| `sample_duration` | 100–250 ms | RMS window; must cover several AC cycles |
+| `sense_interval` | 150–500 ms | How often each line is measured; must be longer than `sample_duration` |
+| `on_threshold` / `off_threshold` | 1–2 A / 0.5–1 A | Machine ON/OFF hysteresis; calibrate per shop (setup step 5) |
+| `current_off_delay` | 2–5 s | Rides through brief current dips |
+| `collector_start_delay` | 50 ms–1 s | Short if the collector spins up slower than the gate opens; otherwise at least the gate travel time |
+| `collector_runon` | 10–30 s | Run-on after the last machine stops (gate stays open until the relay drops); longer for long ducts |
+| `collector_min_off` | 30–60 s | Minimum-off lockout, written as a plain number of seconds; follow the motor's starts-per-hour rating |
+| `reconcile_interval` | 5–10 s | Full-state broadcast |
+| `heartbeat_interval` | 1–3 s | Heartbeat publish |
 
-Gate settings, in `dust-gate-common.yaml` (override per device):
+Gate, in `esp32-dust-gate.yaml`:
 
-| Substitution | Default | Meaning |
+| Substitution | Start with | Meaning |
 |---|---|---|
-| `line_channel` | — | Which hub line this gate follows |
-| `failsafe_timeout_ms` | `15000` | Silence before the fail-safe close |
-| `boot_close_delay` | `0s` | Wait before the boot close; `1.5s` on gates 2 and 4 (PSU partners of 1 and 3) |
-| `sweep_step` | `0.045` | Position change per 20 ms tick (≈0.8 s sweep) |
+| `line_channel` | `lineN_current` | Which hub line this gate follows |
+| `failsafe_timeout_ms` | 10–30 s, in ms | Silence before the fail-safe close; allow several missed heartbeats |
+| `boot_close_delay` | 0 s, or 1.5–3 s | Wait before the boot close; use the longer range on the second gate of a pair sharing a 5 V supply |
+| `sweep_step` | 0.02–0.05 | Position change per servo tick; higher is faster (roughly 2 s down to under 1 s) |
 | `servo_direction` | `1.0` | `-1.0` reverses travel |
-| `level_min` / `level_max` | `4.1%` / `9.15%` | Closed / open endpoints |
-
-Confirm that `collector_start_delay` is at least the real gate travel time.
+| `level_min` / `level_max` | 5–5.5 % / 10–11 % | Closed / open endpoints; trim per rig (setup step 4) |
 
 ## Home Assistant entities
 
 **Hub** — Machine 1..4 Running · Manual Collection · External Collection ·
 Dust Collector Running ·
-Remote Collection (switch) · Line 1..4 Current (30 s averages) · WiFi Signal ·
+Remote Collection (switch) · Line 1..4 Current (throttled) · WiFi Signal ·
 Device Info · Reset Reason · Restart
 
 **Each gate** — Ball Valve (cover, `damper`) · Machine Running (remote) ·
+Manual Open ·
 Hub Link OK (diagnostic) · Uptime · WiFi Signal · Device Info · Reset Reason ·
 Restart device
 
@@ -370,24 +395,24 @@ reflects the actual relay.
 
 ## Wi-Fi, mesh and dual-band — the main operational hazard
 
-ESP-NOW requires all five radios on the **same 2.4 GHz channel**. The hub and gate 2
-are C6 (2.4 GHz-only), but **gates 1, 3 and 4 are dual-band XIAO C5** and a C5 node
-has gone deaf by associating to 5 GHz. The symptom is total silence: "Machine Running (remote)"
-unknown, "Hub Link OK" disconnected, and hub reboots do not help.
+ESP-NOW requires all five radios on the **same 2.4 GHz channel**. Every node is a
+dual-band ESP32-C5, and a C5 node has gone deaf by associating to 5 GHz. The symptom
+is total silence: "Machine Running (remote)" unknown, "Hub Link OK" disconnected, and
+hub reboots do not help. If the hub itself lands on 5 GHz, all gates go silent at once.
 
 Mitigations already in the configs:
 
-- `band_mode: 2.4GHZ` on the C5 device files — a hard radio restriction. **C5-only**;
-  it breaks the C6 build, which is why it lives in the device file and not the package.
-- `enable_rrm: false` / `enable_btm: false` everywhere — roaming assist invites AP and
-  band hops on stationary nodes.
+- `band_mode: 2.4GHZ` on every node — a hard radio restriction. The option exists
+  **only on the C5**; remove it if you build for another chip.
+- `enable_rrm: false` / `enable_btm: false` — roaming assist invites AP and band hops
+  on stationary nodes. Set explicitly on the gates; off by default on the hub.
 - `power_save_mode: none` — modem sleep drops ESP-NOW packets.
 - Optional `bssid:` pin, valid **only inside a `networks:` entry**, never at the
   `wifi:` top level. Take the BSSID from the 2.4 GHz radio listing; each band has its own.
 
 Also pin the mesh's 2.4 GHz channel if the controller allows it. Note the
-`reboot_timeout: 5min` side effect: during a long AP outage, gates reboot (and
-boot-close) every 5 minutes even though ESP-NOW itself would have kept working.
+`reboot_timeout` side effect: during a long AP outage, gates reboot (and boot-close)
+each time it expires, even though ESP-NOW itself would have kept working.
 
 ## Diagnostics
 
@@ -397,13 +422,13 @@ boot-close) every 5 minutes even though ESP-NOW itself would have kept working.
   check band and channel first.
 - **Logs tell the story.** Gates log open/close/reconcile/fail-safe decisions; the hub
   logs every collector decision, including
-  `Collector start deferred: 30 s minimum-off lockout active`,
+  `Collector start deferred: ... minimum-off lockout active`,
   `Starting dust collector`, and `Lockout expired but demand gone`.
   Add `logs: { packet_transport: VERBOSE }` to see every received item.
 - **`[S]` lines in the log viewer are not firmware logs** — the dashboard/HA viewer
   interleaves API *state updates* with logs and no `logger:` setting removes them.
-  This is why the 1 Hz `ct_clamp` sensors are `internal:` (full rate for detection)
-  and HA sees `copy` sensors throttled to a 30 s average instead.
+  This is why the fast `ct_clamp` sensors are `internal:` (full rate for detection)
+  and HA sees throttled `copy` sensors instead.
 - The `debug` component plus Reset Reason / Device Info text sensors are on every
   node — watch for brownout boot loops on the bench.
 
@@ -426,16 +451,17 @@ boot-close) every 5 minutes even though ESP-NOW itself would have kept working.
 ## Deployment checklist
 
 - [ ] Wire the ACS712s and dividers; calibrate per-line thresholds against real draw.
-- [ ] Verify the gate 2 C6 pin overrides against the actual wiring.
-- [x] Gate 4's servo trim calibrated on its rig (`5.4%` / `10.7%`).
-- [ ] Set `wifi_bssid` and uncomment the bssid pin if the mesh mis-channels.
+- [ ] Put the new hub's MAC in `dust_hub_mac` and reflash the gates.
+- [ ] Set each gate's servo trim.
+- [ ] Set `wifi_bssid_2g` and uncomment the bssid pin if the mesh mis-channels.
 - [ ] Pin the mesh 2.4 GHz channel; delete stale HA entities left by renames.
-- [ ] Confirm `collector_start_delay` ≥ real gate travel time.
+- [ ] Check that the gate is open before the collector reaches full speed; if not,
+      raise `collector_start_delay`.
 - [ ] Only then wire the physical collector to the relay.
 
 ## Safety
 
-The ACS712 sensors sit on mains-voltage machine supply lines and the relay switches a
-large induction motor. Do that wiring de-energized, to local code, and have it
-inspected if you are not qualified. The 30 s minimum-off lockout exists to protect the
+The hub board carries mains (AC input, fuse, power supply), the ACS712 sensors sit on
+mains-voltage machine supply lines, and the relay switches a large induction motor. Do that wiring de-energized, to local code, and have it
+inspected if you are not qualified. The minimum-off lockout exists to protect the
 collector motor — do not shorten it without knowing what your motor tolerates.

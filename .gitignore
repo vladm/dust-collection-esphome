@@ -1,6 +1,6 @@
 # ESPHome specific
-/.esphome/
-/secrets.yaml
+.esphome/
+secrets.yaml
 
 # PlatformIO & build artifacts (if applicable)
 **/.pioenvs/
