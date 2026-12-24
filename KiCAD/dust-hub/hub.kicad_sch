@@ -927,6 +927,183 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:C_Polarized"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C_Polarized"
+				(at 0.635 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Polarized capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "CP_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_Polarized_0_1"
+				(rectangle
+					(start -2.286 0.508)
+					(end 2.286 1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.778 2.286) (xy -0.762 2.286)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.27 2.794) (xy -1.27 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 2.286 -0.508)
+					(end -2.286 -1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+			)
+			(symbol "C_Polarized_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:Fuse"
 			(pin_numbers
 				(hide yes)
@@ -2253,7 +2430,7 @@
 		)
 		(uuid "2b7485e6-7421-4022-814d-8e3c15766f93")
 	)
-	(text "ACS712 modules U103-U106 mount on this board (32x14 mm):\nheader 1 VCC (+5V)  2 OUT  3 GND (check module silkscreen);\nload terminal IP+/IP- 25 mm away, machine wires stay in the\nmodule's own screw terminal. Pads 4/5 are at mains potential\nbut unconnected: keep them >= 6 mm from 5 V copper.\nDivider 10k/10k halves OUT (2.5 V idle -> 1.25 V,\n66 mV/A -> 33 mV/A for the 30 A part).\nKeep each 100n cap next to its ESP32 pin."
+	(text "ACS712 modules U103-U106 mount on this board (32x14 mm):\nheader 1 VCC (+5V)  2 OUT  3 GND (check module silkscreen);\nload terminal IP+/IP- 25 mm away, machine wires stay in the\nmodule's own screw terminal. Pads 4/5 are at mains potential\nbut unconnected: keep them >= 6 mm from 5 V copper.\nDivider 5.1k/10k scales OUT by 0.66 (2.5 V idle -> 1.66 V,\n66 mV/A -> 43.7 mV/A for the 30 A part).\nKeep each 100n cap next to its ESP32 pin."
 		(exclude_from_sim no)
 		(at 99.06 144.78 0)
 		(effects
@@ -2262,18 +2439,18 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "2e4ee333-d391-444f-8649-d1b634d285e8")
+		(uuid "54839ea1-6ec5-4f11-a744-8eb41788306b")
 	)
-	(text "Mains 120 VAC: J101 1 = L (hot, fused), 2 = N.\nIRM-10-5: 5 V / 2 A isolated, powers ESP32, ACS712s and relay module.\nLayout: keep L/N copper >= 6 mm from the 5 V side, mill a slot\nunder U102 between AC and DC pins if space allows."
+	(text "Mains 120 VAC: J101 1 = L (hot, fused), 2 = N.\nIRM-10-5: 5 V / 2 A isolated, powers ESP32, ACS712s and relay module.\nC105 (10 V or more, low ESR) + C106: output bulk and bypass,\nplace next to the U102 output pins.\nLayout: keep L/N copper >= 6 mm from the 5 V side, mill a slot\nunder U102 between AC and DC pins if space allows."
 		(exclude_from_sim no)
-		(at 132.08 41.91 0)
+		(at 154.94 44.45 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left bottom)
 		)
-		(uuid "605c5743-fc6f-45d5-9996-a90f0890af11")
+		(uuid "589de4c6-d925-4318-a6b9-e91505e45822")
 	)
 	(text "Relay module: 1 IN  2 VCC  3 GND\nCOM/NO switch the collector hot wire (mains, off-board).\nSwitches: latching, to GND (INPUT_PULLUP, inverted).\nLED: panel LED, 1 anode  2 cathode.\nGPIO2/3/7/25/26 are strapping pins; GPIO3 (ADC line 2)\nonly straps SDIO edge, harmless here."
 		(exclude_from_sim no)
@@ -2317,6 +2494,24 @@
 		(uuid "530b4f93-207a-47ef-b54f-8da78870d641")
 	)
 	(junction
+		(at 121.92 35.56)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "6a2c6301-1db3-4d54-af0a-362001767988")
+	)
+	(junction
+		(at 129.54 38.1)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "86690942-8dd1-4d9a-88f2-8d3a1aea88c7")
+	)
+	(junction
+		(at 129.54 30.48)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "93136aba-ab44-4762-84bb-d37bc5e3d8c2")
+	)
+	(junction
 		(at 88.9 101.6)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -2339,6 +2534,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "f3920c6f-a12d-4ad1-bacb-4076bc26b675")
+	)
+	(junction
+		(at 121.92 30.48)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f538daac-b446-46d7-ab82-c0eb285ce5db")
 	)
 	(junction
 		(at 81.28 124.46)
@@ -2504,6 +2705,16 @@
 	)
 	(wire
 		(pts
+			(xy 129.54 38.1) (xy 142.24 38.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2e52227c-0472-4090-90b1-5976cc70eef5")
+	)
+	(wire
+		(pts
 			(xy 116.84 50.8) (xy 116.84 86.36)
 		)
 		(stroke
@@ -2541,6 +2752,16 @@
 			(type default)
 		)
 		(uuid "44475c54-5aa8-4a5f-b36d-45417cb242cb")
+	)
+	(wire
+		(pts
+			(xy 121.92 30.48) (xy 129.54 30.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4544bd57-5f7c-429e-a100-b2f493740989")
 	)
 	(wire
 		(pts
@@ -2634,6 +2855,16 @@
 	)
 	(wire
 		(pts
+			(xy 125.73 35.56) (xy 125.73 38.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5f8463c5-6f7b-43ca-ab35-d61b6109015f")
+	)
+	(wire
+		(pts
 			(xy 81.28 76.2) (xy 81.28 80.01)
 		)
 		(stroke
@@ -2651,6 +2882,16 @@
 			(type default)
 		)
 		(uuid "6633038f-15cf-4713-a22c-5d4ebbaa122f")
+	)
+	(wire
+		(pts
+			(xy 121.92 35.56) (xy 125.73 35.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6792b357-9727-4940-9594-77a1f13410fa")
 	)
 	(wire
 		(pts
@@ -2924,6 +3165,16 @@
 	)
 	(wire
 		(pts
+			(xy 125.73 38.1) (xy 129.54 38.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c93c6df9-3dea-4c0f-964c-9de0db4b34e4")
+	)
+	(wire
+		(pts
 			(xy 81.28 50.8) (xy 88.9 50.8)
 		)
 		(stroke
@@ -3051,6 +3302,16 @@
 			(type default)
 		)
 		(uuid "fd824bdc-0cc6-4a09-8949-dbc4c9e7df33")
+	)
+	(wire
+		(pts
+			(xy 129.54 30.48) (xy 142.24 30.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ffff3cf3-bd89-490c-b7c9-6c485e6ffc22")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -3679,6 +3940,88 @@
 			(project "dust-hub"
 				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/24ce9031-4a63-4f7d-9a01-e69b7f4f8323"
 					(reference "#PWR112")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Polarized")
+		(at 129.54 34.29 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "1df61daa-a373-4b09-8729-f7cfb28e5605")
+		(property "Reference" "C105"
+			(at 133.35 32.1309 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "470u"
+			(at 133.35 34.6709 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "dust-collection:CP_Radial_D10.0mm_P5.00mm_CNC"
+			(at 130.5052 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 129.54 34.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Polarized capacitor"
+			(at 129.54 34.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c8dbdd67-9b15-4844-b599-7335a13e448a")
+		)
+		(pin "2"
+			(uuid "00cac7dd-f5cd-43f1-99a9-836952a9df20")
+		)
+		(instances
+			(project "dust-hub"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/24ce9031-4a63-4f7d-9a01-e69b7f4f8323"
+					(reference "C105")
 					(unit 1)
 				)
 			)
@@ -4709,6 +5052,88 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 142.24 34.29 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "4e115a68-5f5b-4ff1-82c8-6521b03a8244")
+		(property "Reference" "C106"
+			(at 146.05 33.0199 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100n"
+			(at 146.05 35.5599 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "dust-collection:C_Disc_D5.0mm_W2.5mm_P5.00mm_CNC"
+			(at 143.2052 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 142.24 34.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 142.24 34.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "925260d8-a6f3-40be-b0b9-5f0787fa1400")
+		)
+		(pin "2"
+			(uuid "cff2d5ba-7771-40d8-bac8-df26ec4b0cac")
+		)
+		(instances
+			(project "dust-hub"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/24ce9031-4a63-4f7d-9a01-e69b7f4f8323"
+					(reference "C106")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "dust-collection:ACS712_Module")
 		(at 50.8 76.2 0)
 		(mirror y)
@@ -5515,7 +5940,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "5.1k"
 			(at 71.12 101.6 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6145,7 +6570,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "5.1k"
 			(at 71.12 76.2 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6455,7 +6880,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "5.1k"
 			(at 71.12 50.8 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7243,7 +7668,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "5.1k"
 			(at 71.12 124.46 90)
 			(show_name no)
 			(do_not_autoplace no)

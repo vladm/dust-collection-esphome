@@ -4,7 +4,7 @@
 #        (the hand-wired ESP32-C6 build lives in ver-1/)
 #
 # PIN BUDGET (ESP32-C5; ADC1 lives on GPIO1..GPIO6):
-#   GPIO1/3/4/5 ...... ACS712 line 1..4 (via 10k/10k dividers)
+#   GPIO1/3/4/5 ...... ACS712 line 1..4 (via 5.1k/10k dividers)
 #   GPIO9 ............ "collector on" indicator LED (J109)
 #   GPIO10 ........... dust collector relay module (J106)
 #   GPIO23 ........... latching external switch (J107, to GND): collector
@@ -39,9 +39,10 @@
 #
 # ACS712-30A input chain (per line):
 #   ACS712 VCC->5V, GND->common GND with the ESP32
-#   OUT -> R1 10k -> node A -> R2 10k -> GND
+#   OUT -> 5.1k -> node A -> 10k -> GND
 #   node A -> ESP32 ADC pin, 100nF from node A to GND
-#   Divider halves 66 mV/A -> 33 mV/A; idle midpoint ~1.25 V.
+#   Divider scales by 0.66: 66 mV/A -> 43.7 mV/A; idle midpoint ~1.66 V.
+#   (ver-1 boards use 10k/10k = 33 mV/A: keep their own config.)
 # =====================================================================
 
 substitutions:
@@ -197,7 +198,7 @@ sensor:
     update_interval: ${heartbeat_interval}
 
   # ACS712-30A chain, one per line:
-  #   adc (raw pin) -> ct_clamp (AC RMS, cancels the 1.25 V offset)
+  #   adc (raw pin) -> ct_clamp (AC RMS, cancels the 1.66 V offset)
   #   -> calibrate_linear (volts -> amps) -> analog_threshold (ON/OFF)
   - platform: adc
     pin: ${adc_line1_pin}
@@ -214,13 +215,12 @@ sensor:
     sample_duration: ${sample_duration}
     update_interval: ${sense_interval}
     filters:
-      # ACS712-30A (66 mV/A) through 10k/10k divider: 33 mV per amp.
-      # No divider: use 0.066 -> 1.0
+      # ACS712-30A (66 mV/A) through 5.1k/10k divider: 43.7 mV per amp.
       # ACS712-20A (100 mV/A, better sensitivity — see README):
-      # 0.050 -> 1.0 with the divider, 0.100 -> 1.0 without.
+      # 0.0662 -> 1.0
       - calibrate_linear:
           - 0.0 -> 0.0
-          - 0.033 -> 1.0
+          - 0.0437 -> 1.0
 
   - platform: adc
     pin: ${adc_line2_pin}
@@ -239,7 +239,7 @@ sensor:
     filters:
       - calibrate_linear:
           - 0.0 -> 0.0
-          - 0.033 -> 1.0
+          - 0.0437 -> 1.0
 
   - platform: adc
     pin: ${adc_line3_pin}
@@ -258,7 +258,7 @@ sensor:
     filters:
       - calibrate_linear:
           - 0.0 -> 0.0
-          - 0.033 -> 1.0
+          - 0.0437 -> 1.0
 
   - platform: adc
     pin: ${adc_line4_pin}
@@ -277,7 +277,7 @@ sensor:
     filters:
       - calibrate_linear:
           - 0.0 -> 0.0
-          - 0.033 -> 1.0
+          - 0.0437 -> 1.0
 
   # -------------------------------------------------------------------
   # HA-facing amp readings, decoupled from detection. Throttled to one

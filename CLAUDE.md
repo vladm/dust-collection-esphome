@@ -124,15 +124,18 @@ optional `wifi_bssid_2g`.
 ## Hardware notes
 
 - **ACS712-30A**: 66 mV/A at 5 V supply, 2.5 V idle midpoint. Each OUT feeds a
-  **10k/10k divider** (OUT → 10k → node A → 10k → GND; ADC taps node A;
-  100 nF node A → GND) → 33 mV/A, ~1.25 V midpoint, inside the ESP32 ADC
-  linear range. `calibrate_linear: 0.033 → 1.0` assumes the divider.
+  **5.1k/10k divider** (OUT → 5.1k → node A → 10k → GND; ADC taps node A;
+  100 nF node A → GND) → 43.7 mV/A, ~1.66 V midpoint, ±30 A inside the C5 ADC's
+  0–3.3 V range. `calibrate_linear: 0.0437 → 1.0` assumes this divider. `ver-1/`
+  boards use 10k/10k and `0.033`; don't mix the two.
   Grounds of the 5 V sensor rail and ESP32 must be common.
 - **Floating ADC pins read up to 0..0.2 phantom amps** (noise RMS) — expected on
   the bench with no sensors attached; disappears once the low-impedance ACS712
   outputs are connected. Thresholds need per-line calibration against real
   machine draw (30 A parts have the family's highest noise floor in amps).
-- **Hub board**: mains in, on-board IRM-10-5 (5 V / 2 A). The C5-MINI-KIT ties 5 V to
+- **Hub board**: mains in, on-board IRM-10-5 (5 V / 2 A) with C105 470 µF + C106
+  100 nF at its output (no max capacitive load in the datasheet: stay near 470 µF).
+  The C5-MINI-KIT ties 5 V to
   USB VBUS with no blocking diode: disconnect mains before plugging in USB. The kit
   itself uses GPIO6 (battery sense), 13/14 (USB), 27 (RGB LED), 28 (BOOT).
 - **Servo endpoints** are per-rig. Production gates (in `ver-1/`): gate 1

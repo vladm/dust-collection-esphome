@@ -152,7 +152,8 @@ Hub board (`KiCAD/dust-hub`):
 - 1× Waveshare ESP32-C5-MINI-KIT (the -M variant comes with headers)
 - 1× Mean Well IRM-10-5 mains supply (5 V / 2 A) + T1A 250 V 5×20 mm fuse and holder
 - 4× ACS712 current sensor module (**prefer the 20 A part** — see note below)
-- 8× 10 kΩ divider resistors (matched pairs of 5 kΩ also work) + 4× 100 nF capacitors
+- 4× 5.1 kΩ + 4× 10 kΩ divider resistors (1 % if possible) + 4× 100 nF capacitors
+- 1× 470 µF (10 V or more, low ESR) + 1× 100 nF capacitor on the 5 V output
 - 1× relay module rated for the collector motor
 - 2× latching switches (manual + external), 1× LED + 330 Ω resistor
 
@@ -187,7 +188,7 @@ ADC2 conflicts with Wi-Fi.
 
 | Pin | Connector | Function |
 |---|---|---|
-| GPIO1, GPIO3, GPIO4, GPIO5 | U103..U106 | ACS712 line 1..4, via 10k/10k dividers |
+| GPIO1, GPIO3, GPIO4, GPIO5 | U103..U106 | ACS712 line 1..4, via 5.1k/10k dividers |
 | GPIO9 | J109 | "Collector on" indicator LED (330 Ω on board) |
 | GPIO10 | J106 | Dust collector relay module (1 = IN, 2 = +5 V, 3 = GND) |
 | GPIO23 | J107 | Latching external switch (to GND, `INPUT_PULLUP`, inverted): collector + gate `external_gate_num` |
@@ -208,6 +209,12 @@ wire runs through its ACS712 module's own screw terminal (IP+/IP−).
 > straight to USB VBUS and the hub board has no blocking diode, so the on-board
 > supply and the USB port would feed each other. After the first flash, use OTA.
 
+C105 (470 µF) and C106 (100 nF) sit at the supply's output. The IRM-10 datasheet does
+not require them, but it specifies ripple with a capacitor across the output, and they
+carry the ESP32's Wi-Fi bursts. It gives no maximum capacitive load, so don't go far
+above 470 µF. On USB power alone C105 charges through the USB port, and some ports may
+cut out when you plug in; use a powered hub if that happens.
+
 ### Gate pinout (Seeed XIAO ESP32-C5)
 
 | Pin | Connector | Function |
@@ -224,28 +231,26 @@ either. The servo runs directly from the 5 V input, and D201 keeps USB power off
 
 ### ACS712 input chain (per line)
 
-See the hub schematic above. For line 1: OUT → R101 (10 kΩ) → node A → R102 (10 kΩ) →
+See the hub schematic above. For line 1: OUT → R101 (5.1 kΩ) → node A → R102 (10 kΩ) →
 GND; node A feeds the ESP32 ADC pin, with C101 (100 nF) from node A to GND. Lines 2..4
 repeat it with R103..R108 and C102..C104. Sensor and ESP32 grounds must be common.
 
-Equal resistors halve the sensor output — the divider **ratio** is what matters, not
-the absolute value, so **5 kΩ pairs work just as well as 10 kΩ**. Just use the same
-nominal for both resistors of a given sensor. The capacitor sits close to the ESP32
-pin; it quiets ADC sampling noise.
+The divider **ratio** (0.66) is what matters: it fits the sensor's 5 V output into the
+ADC's 3.3 V range. Don't leave it out — at high current the bare sensor output exceeds
+what the ESP32 pin can take. The capacitor sits close to the ESP32 pin; it quiets ADC
+sampling noise.
 
-The ACS712-30A puts out 66 mV/A around a 2.5 V idle midpoint at 5 V. The divider
-halves that to **33 mV/A with a ~1.25 V midpoint**, which keeps the signal inside the
-ESP32 ADC's linear range. `calibrate_linear: 0.033 -> 1.0` assumes the divider is
-present — without it, use `0.066 -> 1.0`.
+The ACS712-30A puts out 66 mV/A around a 2.5 V idle midpoint at 5 V. After the divider
+that is **43.7 mV/A around ~1.66 V**, and ±30 A spans about 0.3–3.0 V.
+`calibrate_linear: 0.0437 -> 1.0` assumes this divider. Boards built with the earlier
+10 kΩ / 10 kΩ divider need `0.033 -> 1.0`.
 
 > **Prefer the ACS712-20A in most cases** — reserve the 30 A part for lines feeding
-> really high-powered machines. The whole family has roughly the same absolute noise
-> at the output, so sensitivity is what sets the noise floor *in amps*: the 20 A part's
-> 100 mV/A (50 mV/A after the divider) is ~1.5× the 30 A part's, which lowers the idle
-> noise floor accordingly and makes the gap between "shop idle" and the smallest
-> machine much easier to threshold. With a 20 A sensor, change `calibrate_linear` to
-> `0.050 -> 1.0` (divider) or `0.100 -> 1.0` (no divider). ±20 A of headroom covers
-> most single-phase workshop machines.
+> really high-powered machines. The 20 A part's 100 mV/A (66 mV/A after the divider) is
+> ~1.5× the 30 A part's, so the ESP32 ADC's own noise and step size count for less *in
+> amps*. The sensors' own noise in amps is about the same for both parts, so expect a
+> modest gain, not a full 1.5×. With a 20 A sensor, change `calibrate_linear` to
+> `0.0662 -> 1.0`. ±20 A of headroom covers most single-phase workshop machines.
 
 > **Floating ADC pins read phantom amps.** That is noise RMS and is expected on
 > the bench with no sensors attached; it disappears once the low-impedance ACS712
