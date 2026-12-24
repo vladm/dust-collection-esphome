@@ -1104,6 +1104,172 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:D_Schottky"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "D_Schottky"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Schottky diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "diode Schottky"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "D_Schottky_0_1"
+				(polyline
+					(pts
+						(xy -1.905 0.635) (xy -1.905 1.27) (xy -1.27 1.27) (xy -1.27 -1.27) (xy -0.635 -1.27) (xy -0.635 -0.635)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 1.27) (xy 1.27 -1.27) (xy -1.27 0) (xy 1.27 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0) (xy -1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "D_Schottky_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:Fuse"
 			(pin_numbers
 				(hide yes)
@@ -2418,6 +2584,17 @@
 			(embedded_fonts no)
 		)
 	)
+	(text "D101 (optional safety part): keeps USB power out of\nthe 5 V rail. If left out, fit a wire link. Either way,\ndisconnect mains before plugging in USB."
+		(exclude_from_sim no)
+		(at 139.7 67.31 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "08cc7b92-ef54-4b81-9335-25dad93b16ad")
+	)
 	(text "Dust collection hub (controller) - Waveshare ESP32-C5-MINI-KIT\nADC1: line 1-4 on GPIO1/3/4/5. Relay GPIO10, collector LED GPIO9, external switch GPIO23, manual switch GPIO24"
 		(exclude_from_sim no)
 		(at 121.92 25.4 0)
@@ -2462,6 +2639,12 @@
 			(justify left bottom)
 		)
 		(uuid "95fa861f-1570-4a25-b8f7-9bb97ab50f53")
+	)
+	(junction
+		(at 129.54 73.66)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "005579e0-8627-4b44-a9ec-0d15c9755e39")
 	)
 	(junction
 		(at 88.9 30.48)
@@ -2695,6 +2878,16 @@
 	)
 	(wire
 		(pts
+			(xy 129.54 72.39) (xy 129.54 73.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2126ef64-1abf-4f7f-af2c-011da8f12b2a")
+	)
+	(wire
+		(pts
 			(xy 55.88 30.48) (xy 72.39 30.48)
 		)
 		(stroke
@@ -2885,6 +3078,16 @@
 	)
 	(wire
 		(pts
+			(xy 129.54 73.66) (xy 123.19 73.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "676441d2-c5b0-4516-8cc6-e5197a2a510f")
+	)
+	(wire
+		(pts
 			(xy 121.92 35.56) (xy 125.73 35.56)
 		)
 		(stroke
@@ -2992,6 +3195,16 @@
 			(type default)
 		)
 		(uuid "9633f389-0ccf-4e34-8e3b-780a8f745331")
+	)
+	(wire
+		(pts
+			(xy 129.54 73.66) (xy 129.54 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "973533d9-23d9-4a3b-9767-64ebd82c9d72")
 	)
 	(wire
 		(pts
@@ -3628,6 +3841,84 @@
 			(project "dust-hub"
 				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/24ce9031-4a63-4f7d-9a01-e69b7f4f8323"
 					(reference "#PWR108")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 123.19 73.66 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "106b705c-30b4-4953-8b32-661d9d770e0f")
+		(property "Reference" "#FLG01"
+			(at 123.19 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "PWR_FLAG"
+			(at 123.19 68.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 123.19 73.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 123.19 73.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Special symbol for telling ERC where power comes from"
+			(at 123.19 73.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c624a7a7-be81-4805-b59c-ef7b1d53da9c")
+		)
+		(instances
+			(project "dust-hub"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/24ce9031-4a63-4f7d-9a01-e69b7f4f8323"
+					(reference "#FLG01")
 					(unit 1)
 				)
 			)
@@ -7094,7 +7385,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 129.54 76.2 0)
+		(at 129.54 64.77 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7104,7 +7395,7 @@
 		(dnp no)
 		(uuid "e4d03f03-c8bb-4308-8c75-ca3741dc11c6")
 		(property "Reference" "#PWR106"
-			(at 129.54 80.01 0)
+			(at 129.54 68.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7115,7 +7406,7 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 129.54 72.644 0)
+			(at 129.54 61.214 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7125,7 +7416,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 129.54 76.2 0)
+			(at 129.54 64.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7136,7 +7427,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 129.54 76.2 0)
+			(at 129.54 64.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7147,7 +7438,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 129.54 76.2 0)
+			(at 129.54 64.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7318,6 +7609,88 @@
 			(project "dust-hub"
 				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/24ce9031-4a63-4f7d-9a01-e69b7f4f8323"
 					(reference "#PWR116")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:D_Schottky")
+		(at 129.54 68.58 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "eba681e8-1d83-4aca-81fa-dae0d0fac75d")
+		(property "Reference" "D101"
+			(at 132.08 67.6274 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "1N5819"
+			(at 132.08 70.1674 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "dust-collection:D_DO-41_SOD81_P10.16mm_Horizontal_CNC"
+			(at 129.54 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 129.54 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Schottky diode"
+			(at 129.54 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6c4c2370-fab6-4841-af61-9a181ba5ec26")
+		)
+		(pin "2"
+			(uuid "7a65247b-314f-458c-891d-b856ace9d6f2")
+		)
+		(instances
+			(project "dust-hub"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/24ce9031-4a63-4f7d-9a01-e69b7f4f8323"
+					(reference "D101")
 					(unit 1)
 				)
 			)

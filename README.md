@@ -154,6 +154,7 @@ Hub board (`KiCAD/dust-hub`):
 - 4× ACS712 current sensor module (**prefer the 20 A part** — see note below)
 - 4× 5.1 kΩ + 4× 10 kΩ divider resistors (1 % if possible) + 4× 100 nF capacitors
 - 1× 470 µF (10 V or more, low ESR) + 1× 100 nF capacitor on the 5 V output
+- 1× 1N5819 diode (USB protection, optional — see below)
 - 1× relay module rated for the collector motor
 - 2× latching switches (manual + external), 1× LED + 330 Ω resistor
 
@@ -205,15 +206,23 @@ and the relay module. The relay module's COM/NO contacts switch the collector's 
 wire off-board; neutral and earth go straight to the motor. Each machine's supply
 wire runs through its ACS712 module's own screw terminal (IP+/IP−).
 
-> **Disconnect mains before plugging USB into the hub.** The kit ties its 5 V pin
-> straight to USB VBUS and the hub board has no blocking diode, so the on-board
-> supply and the USB port would feed each other. After the first flash, use OTA.
+> **Disconnect mains before plugging USB into the hub.** The board carries live mains,
+> and the kit ties its 5 V pin straight to USB VBUS. After the first flash, use OTA.
+>
+> **D101 (1N5819) is a safety measure in case both do get connected.** It lets the
+> on-board supply power the kit but keeps USB power out of the 5 V rail, so a USB port
+> never has to feed the sensors, relay module and C105. It does not stop the supply
+> from feeding a USB port that is switched off. The striped end (cathode) goes to the
+> ESP32 side.
+>
+> You can leave D101 out if you take extra care never to connect USB and mains
+> together. Fit a **wire link** in its place, or the ESP32 gets no power from the
+> board. With a link, USB also powers the whole 5 V rail, and some ports may cut out.
 
 C105 (470 µF) and C106 (100 nF) sit at the supply's output. The IRM-10 datasheet does
 not require them, but it specifies ripple with a capacitor across the output, and they
 carry the ESP32's Wi-Fi bursts. It gives no maximum capacitive load, so don't go far
-above 470 µF. On USB power alone C105 charges through the USB port, and some ports may
-cut out when you plug in; use a powered hub if that happens.
+above 470 µF.
 
 ### Gate pinout (Seeed XIAO ESP32-C5)
 

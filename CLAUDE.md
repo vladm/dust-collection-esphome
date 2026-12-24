@@ -135,8 +135,9 @@ optional `wifi_bssid_2g`.
   machine draw (30 A parts have the family's highest noise floor in amps).
 - **Hub board**: mains in, on-board IRM-10-5 (5 V / 2 A) with C105 470 µF + C106
   100 nF at its output (no max capacitive load in the datasheet: stay near 470 µF).
-  The C5-MINI-KIT ties 5 V to
-  USB VBUS with no blocking diode: disconnect mains before plugging in USB. The kit
+  The C5-MINI-KIT ties 5 V to USB VBUS; D101 (1N5819, optional: a wire link if left
+  out) keeps USB power out of the 5 V rail, so on USB alone the sensors and relay
+  module are unpowered. Still disconnect mains before plugging in USB. The kit
   itself uses GPIO6 (battery sense), 13/14 (USB), 27 (RGB LED), 28 (BOOT).
 - **Servo endpoints** are per-rig. Production gates (in `ver-1/`): gate 1
   `5.1%`/`10.6%`, gate 2 `5.4%`/`10.3%`, gate 3 `5.1%`/`10.0%`, gate 4
