@@ -70,7 +70,24 @@
         }
       },
       "diff_pair_dimensions": [],
-      "drc_exclusions": [],
+      "drc_exclusions": [
+        [
+          "hole_clearance|104500000|104500000|40b4a91d-32ff-4059-9140-dc40c6ac337f|dfd3a119-c8cc-44eb-a5e4-c9443c309ed4",
+          "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
+        ],
+        [
+          "hole_clearance|104500000|141000000|c93fbf2d-1334-40c0-af8e-a0ce193875a6|8c67d74f-fcde-4cee-b8f1-cebdd7145c18",
+          "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
+        ],
+        [
+          "hole_clearance|148500000|104500000|3ec238f6-b188-4fe7-a169-f0eecf9d8dfa|aefb1831-b2ad-462f-ac10-fd3e2f5e49bb",
+          "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
+        ],
+        [
+          "hole_clearance|148500000|141000000|5f34c822-594a-4ef6-9568-a0124d768f33|0e5ed586-be35-4106-ade6-46a4223be974",
+          "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
+        ]
+      ],
       "meta": {
         "version": 2
       },
