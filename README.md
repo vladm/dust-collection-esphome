@@ -485,3 +485,14 @@ The hub board carries mains (AC input, fuse, power supply), the ACS712 sensors s
 mains-voltage machine supply lines, and the relay switches a large induction motor. Do that wiring de-energized, to local code, and have it
 inspected if you are not qualified. The minimum-off lockout exists to protect the
 collector motor — do not shorten it without knowing what your motor tolerates.
+
+## Credits
+
+The resistor, capacitor, diode and screw-terminal 3D models in
+`KiCAD/lib/dust-collection.3dshapes` are unmodified copies from the
+[KiCad 3D model library](https://gitlab.com/kicad/libraries/kicad-packages3D), by the
+KiCad community. The library is licensed under
+[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode) with an
+[exception for designs that use it](https://gitlab.com/kicad/libraries/kicad-packages3D/-/blob/master/LICENSE.md).
+The two capacitor files carry their own notice instead: GPL v3 or later, with a similar
+exception.

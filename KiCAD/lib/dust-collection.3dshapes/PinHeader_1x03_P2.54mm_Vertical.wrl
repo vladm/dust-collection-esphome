@@ -1,0 +1,8 @@
+#VRML V2.0 utf8
+# Plain 1x03 2.54 mm male header: 2.54 mm strip, 0.64 mm pins, 6 mm above the strip, 3 mm below the board surface.
+Transform { translation 0 -0 0.5 children Shape { appearance Appearance { material Material { diffuseColor 0.08 0.08 0.08 specularColor .2 .2 .2 shininess .3 } } geometry Box { size 0.98425 0.98425 1 } } }
+Transform { translation 0 -0 1.0906 children Shape { appearance Appearance { material Material { diffuseColor 0.85 0.68 0.25 specularColor .2 .2 .2 shininess .3 } } geometry Box { size 0.25197 0.25197 4.5433 } } }
+Transform { translation 0 -1 0.5 children Shape { appearance Appearance { material Material { diffuseColor 0.08 0.08 0.08 specularColor .2 .2 .2 shininess .3 } } geometry Box { size 0.98425 0.98425 1 } } }
+Transform { translation 0 -1 1.0906 children Shape { appearance Appearance { material Material { diffuseColor 0.85 0.68 0.25 specularColor .2 .2 .2 shininess .3 } } geometry Box { size 0.25197 0.25197 4.5433 } } }
+Transform { translation 0 -2 0.5 children Shape { appearance Appearance { material Material { diffuseColor 0.08 0.08 0.08 specularColor .2 .2 .2 shininess .3 } } geometry Box { size 0.98425 0.98425 1 } } }
+Transform { translation 0 -2 1.0906 children Shape { appearance Appearance { material Material { diffuseColor 0.85 0.68 0.25 specularColor .2 .2 .2 shininess .3 } } geometry Box { size 0.25197 0.25197 4.5433 } } }

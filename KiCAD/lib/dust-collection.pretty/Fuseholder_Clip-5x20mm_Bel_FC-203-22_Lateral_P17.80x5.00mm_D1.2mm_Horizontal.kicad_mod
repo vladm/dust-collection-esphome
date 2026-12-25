@@ -291,7 +291,7 @@
   )
   (fp_text reference "REF**" (at 8.9000 -2.6000 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
   (fp_text value "Fuseholder_Clip-5x20mm_Bel_FC-203-22_Lateral_P17.80x5.00mm_D1.2mm_Horizontal" (at 8.9000 7.6000 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
-  (model "${KICAD10_3DMODEL_DIR}/Fuse.3dshapes/Fuseholder_Clip-5x20mm_Bel_FC-203-22_Lateral_P17.80x5.00mm_D1.17mm_Horizontal.step"
+  (model "${KIPRJMOD}/../lib/dust-collection.3dshapes/FuseClips_5x20mm.step"
     (offset (xyz 0 0 0))
     (scale (xyz 1 1 1))
     (rotate (xyz 0 0 0))

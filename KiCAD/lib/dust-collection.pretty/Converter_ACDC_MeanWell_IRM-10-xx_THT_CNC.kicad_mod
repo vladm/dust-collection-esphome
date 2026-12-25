@@ -249,9 +249,9 @@
 		(uuid "10eadf79-dfcf-40ab-8abd-d9f24e3a0d1e")
 	)
 	(embedded_fonts no)
-	(model "${KIPRJMOD}/../lib/dust-collection.3dshapes/MeanWell_IRM-10-5.step"
+	(model "${KIPRJMOD}/../lib/dust-collection.3dshapes/MeanWell_IRM-10_Block.wrl"
 		(offset
-			(xyz 19.25 -1.45 0.2)
+			(xyz 0 0 0)
 		)
 		(scale
 			(xyz 1 1 1)
