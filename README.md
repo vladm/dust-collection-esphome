@@ -496,3 +496,7 @@ KiCad community. The library is licensed under
 [exception for designs that use it](https://gitlab.com/kicad/libraries/kicad-packages3D/-/blob/master/LICENSE.md).
 The two capacitor files carry their own notice instead: GPL v3 or later, with a similar
 exception.
+
+The ACS712 sensor model (`ACS712_Module.step`) is
+[ACS 712](https://grabcad.com/library/acs-712-1) by Walter Wieden, from GrabCAD. The
+licences above do not cover it.
