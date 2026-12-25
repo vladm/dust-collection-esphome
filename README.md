@@ -149,8 +149,8 @@ same on every gate.
 
 Hub board (`KiCAD/dust-hub`):
 
-- 1× Waveshare ESP32-C5-MINI-KIT (the -M variant comes with headers)
-- 1× Mean Well IRM-10-5 mains supply (5 V / 2 A) + T1A 250 V 5×20 mm fuse and holder
+- 1× Waveshare ESP32-C5-MINI-KIT-U or -UM (external antenna — see below; the -UM comes with headers)
+- 1× Mean Well IRM-10-5 mains supply (5 V / 2 A) + T1A 250 V 5×20 mm fuse and two PCB fuse clips (Bel FC-203-22)
 - 4× ACS712 current sensor module (**prefer the 20 A part** — see note below)
 - 4× 5.1 kΩ + 4× 10 kΩ divider resistors (1 % if possible) + 4× 100 nF capacitors
 - 1× 470 µF (10 V or more, low ESR) + 1× 100 nF capacitor on the 5 V output
@@ -223,6 +223,12 @@ C105 (470 µF) and C106 (100 nF) sit at the supply's output. The IRM-10 datashee
 not require them, but it specifies ripple with a capacitor across the output, and they
 carry the ESP32's Wi-Fi bursts. It gives no maximum capacitive load, so don't go far
 above 470 µF.
+
+> **Use an external antenna on the hub.** The board's ground copper runs right under
+> the end of the ESP32 kit where the onboard antenna sits, which can weaken ESP-NOW and
+> Wi-Fi. Waveshare sells the external-antenna version of the kit as -U or -UM; the
+> standard and -M versions list only the onboard antenna. If you use one of those,
+> pull the GND pour back from under that end of the kit before making the board.
 
 ### Gate pinout (Seeed XIAO ESP32-C5)
 

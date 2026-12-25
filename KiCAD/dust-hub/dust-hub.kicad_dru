@@ -2,3 +2,10 @@
 (rule "Mains to low voltage"
   (condition "A.NetClass == 'Mains' && B.NetClass != 'Mains'")
   (constraint clearance (min 6mm)))
+(rule "Barrier track runs to the board edge"
+  (condition "A.Type == 'Track' && A.NetName == ''")
+  (constraint edge_clearance)
+  (severity ignore))
+(rule "GND pour runs to the board edge"
+  (condition "A.Type == 'Zone' && A.NetName == 'GND'")
+  (constraint edge_clearance (min 0mm)))
