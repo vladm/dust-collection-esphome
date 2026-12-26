@@ -20,11 +20,13 @@ its configs and schematics are frozen in `ver-1/` — don't change them for new 
    • dust collector relay (GPIO10)                                    • cover entity (damper)
    • latching external switch (GPIO23): collector + one gate          • open/closed LEDs
    • collector-on LED (GPIO9)                                         • manual open button (GPIO23)
-   • latching manual switch (GPIO24)
+   • latching manual switch (GPIO24)                                 • optional SCT-013-030 clamp (GPIO1)
 ```
 
 - **Transport**: native ESPHome `espnow` + `packet_transport` (broadcast mode).
-  Hub is the provider; gates register the hub MAC as a peer. Chosen over
+  Hub is the provider; gates register the hub MAC as a peer. Gates also broadcast
+  `ct_running` + a heartbeat; the hub takes only the `ct_gate_num` gate (its MAC must
+  be a hub peer, ESPHome drops packets from unknown senders). Chosen over
   UDP/TCP for independence from Wi-Fi infrastructure and lowest latency.
 - **Security**: XXTEA encryption (shared PSK) + `rolling_code_enable` for
   replay protection. On a **consumer**, the key goes under
@@ -42,8 +44,10 @@ its configs and schematics are frozen in `ver-1/` — don't change them for new 
 ## Control logic
 
 **Hub** (per line): ADC (multi-sample avg) → `ct_clamp` (AC RMS, cancels ACS712 DC
-offset) → `calibrate_linear` (V→A) → `analog_threshold` (`lineN_detect`, on/off
-hysteresis + short delayed_off). What gets broadcast is a template
+offset) → `calibrate_linear` (V→A) → `analog_threshold` (`lineN_sensed`, on/off
+hysteresis + short delayed_off) → `lineN_detect` = sensed OR (`ct_demand` AND N ==
+`ct_gate_num`). `ct_demand` is the CT gate's `ct_running`, dropped when its heartbeat
+is older than `ct_link_timeout_ms` (a dead gate must not hold the collector on). What gets broadcast is a template
 wrapper `lineN_current` = `lineN_detect` OR (external switch AND N ==
 `external_gate_num`) — the id the gates bind to, so the external switch opens
 its gate with zero gate-side changes. The wrapper also self-latches through
@@ -87,6 +91,9 @@ the cover's `open_action` sets it, `close_action` clears it; while set, the
 line `on_release` close and the reconciliation close branch are skipped, so
 a gate opened from HA stays open until closed from HA. Fail-safe and reboot
 clear it. Gate-only — the hub is unaware; collector needs Remote Collection.
+**Local current sensor** (`ct_fitted`): same ADC → threshold chain, only broadcast to
+the hub; the gate never opens on its own reading (hub stays authoritative). With
+`ct_fitted` false `ct_running` is forced OFF, since the ADC pin floats.
 **Manual open button** (`manual_open`, momentary): open while held — it blocks
 the same two hub closes as `ha_override`; release closes unless the override is
 set or the line is ON with a live hub link. Fail-safe still closes a held gate.
@@ -119,6 +126,7 @@ all that differs. Gate↔line pairing: gateN ↔ lineN_current.
 Secrets (`secrets.yaml`): `wifi_ssid`, `wifi_password`, `wifi_domain`,
 `wifi_fallback_password`, `api_key` (shared fleet key), `ota_password`,
 `espnow_psk`, `dust_hub_mac` (hub MAC for gate peer registration),
+`dust_ct_gate_mac` (CT gate's MAC for hub peer registration; dummy if none),
 optional `wifi_bssid_2g`.
 
 ## Hardware notes
@@ -139,6 +147,9 @@ optional `wifi_bssid_2g`.
   out) keeps USB power out of the 5 V rail, so on USB alone the sensors and relay
   module are unpowered. Still disconnect mains before plugging in USB. The kit
   itself uses GPIO6 (battery sense), 13/14 (USB), 27 (RGB LED), 28 (BOOT).
+- **Gate CT input** (J206, SCT-013-030, 33.3 mV/A): R203/R204 10k + C203 10 µF bias to
+  1.65 V, R205 5.1k limits ADC pin current on inrush past the ±1.65 V range, C204
+  100 nF. GPIO1 is the only ADC pin on the XIAO's side headers.
 - **Servo endpoints** are per-rig. Production gates (in `ver-1/`): gate 1
   `5.1%`/`10.6%`, gate 2 `5.4%`/`10.3%`, gate 3 `5.1%`/`10.0%`, gate 4
   `5.4%`/`10.7%`; `sweep_step` is `0.045` on all four. The new gate config

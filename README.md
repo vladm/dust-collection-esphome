@@ -33,6 +33,9 @@ adapter between gate controlling module and ball valve.
   currently gate 4) with full machine-path sequencing — start delay, run-on, gate
   held open until the relay drops — plus a "Remote Collection" switch for HA/voice.
 - A push-button at each gate opens that gate while it is held down.
+- One gate can carry its own split-core current sensor, for a machine whose supply
+  doesn't run past the hub (a 240 V table saw, say). It starts the collector and
+  opens that gate just like a machine wired to the hub.
 - Fails safe: gates close if the hub goes quiet, and every node closes its
   valve and starts the relay OFF on boot.
 
@@ -46,7 +49,7 @@ adapter between gate controlling module and ball valve.
    • dust collector relay (GPIO10)                                  • cover entity (damper)
    • latching external switch (GPIO23): collector + one gate        • open/closed LEDs
    • collector-on LED (GPIO9)                                       • manual open push-button
-   • latching manual switch (GPIO24)
+   • latching manual switch (GPIO24)                                • optional current sensor (GPIO1)
 ```
 
 - **Transport** — native ESPHome `espnow` + `packet_transport` in broadcast mode.
@@ -55,6 +58,9 @@ adapter between gate controlling module and ball valve.
   link does not depend on Wi-Fi infrastructure, and for lowest latency.
 - **Security** — XXTEA encryption with a shared PSK plus `rolling_code_enable` for
   replay protection.
+- **Gate to hub** — every gate also broadcasts its current-sensor state and a
+  heartbeat; the hub listens only to the gate named by `ct_gate_num`, whose MAC it
+  registers as a peer.
 - **Traffic** — state changes transmit immediately; a full-state reconciliation
   broadcast and a more frequent heartbeat (uptime sensor) go out periodically.
 
@@ -71,6 +77,12 @@ closes only after the relay turns off (the ducts purge through the open gate and
 the collector is never dead-headed). If another machine / manual / external /
 remote demand keeps the relay running, the hold releases immediately so a stale
 gate doesn't bleed suction from the active one.
+
+If `ct_gate_num` names a gate with its own current sensor, that gate's reading is ORed
+into `lineN_detect` for its line, so everything downstream (gate, start delay, run-on,
+lockout) treats it like a machine wired to the hub. If that gate goes silent for
+`ct_link_timeout_ms`, its machine counts as stopped, so a dead gate can't keep the
+collector running.
 
 Collector demand = **any machine running** OR **latching manual switch** OR
 **latching external switch** OR **"Remote Collection"**. Every path except Remote
@@ -164,6 +176,9 @@ Each gate board (`KiCAD/dust-gate`), ×4:
 - 1× MG996R servo driving a ball-valve blast gate
 - 1× 1000 µF / 10 V + 1× 100 nF capacitor, 1× 1N5819 diode
 - 2× LEDs + 330 Ω resistors, 1× momentary push-button (normally open)
+- Optional current sensor: 1× SCT-013-030 split-core clamp (30 A / 1 V, built-in burden),
+  1× 5.1 kΩ + 2× 10 kΩ resistors, 1× 100 nF + 1× 10 µF ceramic capacitor (5 mm lead
+  spacing; a small electrolytic also works, + to the R203 side)
 - 5 V supply, 3 A; one can feed a pair of gates (stagger `boot_close_delay`)
 
 ### Board choice — C5, C6, or any other ESP32
@@ -175,7 +190,8 @@ number and type of GPIOs:
 - **Hub** — 4× ADC-capable inputs, 2× digital inputs (with internal pull-ups),
   2× digital outputs.
 - **Gate** — 1× PWM/LEDC-capable output (servo), 2× digital outputs (LEDs),
-  1× digital input with internal pull-up (button).
+  1× digital input with internal pull-up (button), plus 1× ADC-capable input if it
+  has a current sensor.
 
 The provided YAML configs are **suggestions**: set `board:` and the pin
 substitutions to match your particular board, and avoid its strapping pins. Two
@@ -234,15 +250,35 @@ above 470 µF.
 
 | Pin | Connector | Function |
 |---|---|---|
-| GPIO10 (D10) | J202 / J205 | Servo PWM (LEDC, 50 Hz) — 1 = GND, 2 = +5 V, 3 = PWM |
+| GPIO10 (D10) | J202 | Servo PWM (LEDC, 50 Hz) — 1 = GND, 2 = +5 V, 3 = PWM |
 | GPIO9 (D9) | J203-1 | "Opened" LED (330 Ω on board) |
 | GPIO8 (D8) | J203-2 | "Closed" LED (330 Ω on board) |
 | GPIO23 (D4) | J204 | Manual open push-button (momentary, to GND, `INPUT_PULLUP`, inverted) |
+| GPIO1 (D0) | J206 | Optional SCT-013-030 current sensor (either way round) |
 
 ![Gate schematic](media/gate-schematic.svg)
 
-J202 (pin header) and J205 (screw terminal) are the same servo connection; use
-either. The servo runs directly from the 5 V input, and D201 keeps USB power off it.
+The servo plugs into J202 (pin header). It runs directly from the 5 V input, and D201 keeps USB power off it.
+
+### Gate current sensor (optional)
+
+The SCT-013-030 puts out 1 V AC at 30 A (33.3 mV/A). R203/R204 and C203 bias it to
+1.65 V so the ADC sees the whole wave; R205 limits the pin current when a motor's inrush
+drives the clamp past 30 A, and C204 filters. Use the **-030** (voltage output) part:
+the SCT-013-000 has a current output and needs a burden resistor this board doesn't have.
+
+> **Clamp it around one hot conductor only.** Around a whole cable the currents cancel
+> and it reads nothing. On a 240 V circuit either hot leg works. Turn the circuit off at
+> the breaker before opening the box to reach the conductor.
+
+To use it:
+
+1. On that gate, set `ct_fitted: "true"`.
+2. Put that gate's MAC (from its boot log, uppercase) in `dust_ct_gate_mac`.
+3. On the hub, set `ct_gate_num` to the gate's number, then flash both.
+4. Watch the gate's "Machine Current" and set its `on_threshold` / `off_threshold`.
+
+Leave `ct_fitted` at `"false"` on gates without a clamp: their ADC pin floats.
 
 ### ACS712 input chain (per line)
 
@@ -301,6 +337,7 @@ cp esphome/secrets.yaml-sample.txt esphome/secrets.yaml
 | `ota_password` | OTA password |
 | `espnow_psk` | ESP-NOW XXTEA pre-shared key (same on all 5 nodes) |
 | `dust_hub_mac` | Hub MAC, registered as an ESP-NOW peer by the gates — **uppercase hex** |
+| `dust_ct_gate_mac` | MAC of the gate with a current sensor, registered as a peer by the hub — **uppercase hex**; keep the sample value if there is none |
 | `web_username`, `web_password` | Login for each node's web page |
 | `wifi_bssid_2g` | Optional — pin nodes to one AP's 2.4 GHz radio |
 
@@ -385,6 +422,8 @@ Hub, in `esp32-dust-hub.yaml`:
 | `collector_min_off` | 30–60 s | Minimum-off lockout, written as a plain number of seconds; follow the motor's starts-per-hour rating |
 | `reconcile_interval` | 5–10 s | Full-state broadcast |
 | `heartbeat_interval` | 1–3 s | Heartbeat publish |
+| `ct_gate_num` | `0`–`4` | Gate with its own current sensor; `0` = none |
+| `ct_link_timeout_ms` | 10–30 s, in ms | Silence before that gate's machine counts as stopped; allow several `ct_broadcast_interval`s |
 
 Gate, in `esp32-dust-gate.yaml`:
 
@@ -395,6 +434,8 @@ Gate, in `esp32-dust-gate.yaml`:
 | `boot_close_delay` | 0 s, or 1.5–3 s | Wait before the boot close; use the longer range on the second gate of a pair sharing a 5 V supply |
 | `sweep_step` | 0.02–0.05 | Position change per servo tick; higher is faster (roughly 2 s down to under 1 s) |
 | `servo_direction` | `1.0` | `-1.0` reverses travel |
+| `ct_fitted` | `"false"` | `"true"` on a gate with a current sensor; the sensing settings mean the same as on the hub |
+| `ct_broadcast_interval` | 1–5 s | How often the gate repeats its sensor state and heartbeat to the hub |
 | `level_min` / `level_max` | 5–5.5 % / 10–11 % | Closed / open endpoints; trim per rig (setup step 4) |
 
 ## Home Assistant entities
@@ -405,7 +446,7 @@ Remote Collection (switch) · Line 1..4 Current (throttled) · WiFi Signal ·
 Device Info · Reset Reason · Restart
 
 **Each gate** — Ball Valve (cover, `damper`) · Machine Running (remote) ·
-Manual Open ·
+Manual Open · Machine Current and Machine Running (local sensor), with `ct_fitted` ·
 Hub Link OK (diagnostic) · Uptime · WiFi Signal · Device Info · Reset Reason ·
 Restart device
 

@@ -19,6 +19,8 @@
 #
 # Role:
 #   * Senses current on 4 machine supply wires via ACS712-30A
+#   * Optionally takes one more machine from a gate that has its own
+#     current sensor (ct_gate_num): ORed into that gate's line
 #   * Broadcasts per-line states + heartbeat to 4 blast-gate valve
 #     nodes over encrypted ESP-NOW with replay protection
 #   * Starts/stops the dust collector via relay:
@@ -66,6 +68,13 @@ substitutions:
   report_noise_floor: "0.3"   # RMS amps: HA-facing readings below this
                               # report as 0 (ADC noise floor)
   report_interval: 10s        # HA-facing amp readings publish rate
+
+  # --- Gate with its own current sensor (ct_fitted on that gate) ---
+  ct_gate_num: "0"            # which gate (1-4) has it; 0 = none. Its MAC
+                              # goes in secrets as dust_ct_gate_mac
+  ct_gate_name: esp32-dust-gate${ct_gate_num}  # that gate's device_name
+  ct_link_timeout_ms: "15000" # gate silent this long -> machine counts as
+                              # stopped (several ct_broadcast_intervals)
 
   # --- Dust collector relay ---
   collector_start_delay: 50ms # debounce only: collector motor spin-up
@@ -153,10 +162,13 @@ web_server:
 
 # ---------------------------------------------------------------------
 # ESP-NOW bus — broadcast mode, one encrypted packet reaches all
-# 4 valve nodes.
+# 4 valve nodes. The gate with a current sensor must be a peer, or its
+# packets are dropped.
 # ---------------------------------------------------------------------
 espnow:
   id: espnow_bus
+  peers:
+    - !secret dust_ct_gate_mac
 
 packet_transport:
   - platform: espnow
@@ -174,6 +186,9 @@ packet_transport:
     sensors:
       - id: hub_heartbeat
         broadcast_id: heartbeat
+    providers:
+      - name: ${ct_gate_name}
+        encryption: !secret espnow_psk
 
 # ---------------------------------------------------------------------
 # Lockout bookkeeping. initial_value 0 -> fresh boot behaves as if the
@@ -182,6 +197,10 @@ packet_transport:
 # ---------------------------------------------------------------------
 globals:
   - id: last_relay_off_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+  - id: last_ct_rx_ms       # last heartbeat from the current-sensor gate
     type: uint32_t
     restore_value: no
     initial_value: '0'
@@ -316,57 +335,112 @@ sensor:
     name: "WiFi Signal"
     update_interval: 60s
 
+  # Heartbeat of the current-sensor gate; comes with every full broadcast
+  - platform: packet_transport
+    transport_id: valve_link
+    provider: ${ct_gate_name}
+    remote_id: heartbeat
+    id: ct_heartbeat_rx
+    internal: true
+    on_value:
+      - lambda: 'id(last_ct_rx_ms) = millis();'
+
 # ---------------------------------------------------------------------
-# Machine ON/OFF detection with hysteresis (lineN_detect), plus the
+# Machine ON/OFF detection with hysteresis (lineN_sensed), ORed with the
+# current-sensor gate on its line (lineN_detect), plus the
 # broadcast wrappers (lineN_current) the valves actually receive:
 # detection ORed with the external switch on its designated gate.
 # A wrapper state change is transmitted to the valves immediately by
 # packet_transport.
 # ---------------------------------------------------------------------
 binary_sensor:
+  - platform: packet_transport
+    transport_id: valve_link
+    provider: ${ct_gate_name}
+    remote_id: ct_running
+    id: ct_running_rx
+    internal: true
+
+  # Expires with the link: a gate that dies while its machine runs must
+  # not keep the collector on forever.
+  - platform: template
+    id: ct_demand
+    internal: true
+    lambda: |-
+      return id(ct_running_rx).state &&
+             (millis() - id(last_ct_rx_ms)) < ${ct_link_timeout_ms};
+    on_press:
+      - logger.log: "Gate ${ct_gate_num} current sensor: machine ON"
+    on_release:
+      - logger.log: "Gate ${ct_gate_num} current sensor: machine OFF or link lost"
+
   - platform: analog_threshold
     sensor_id: line1_amps
+    id: line1_sensed
+    internal: true
+    threshold:
+      upper: ${on_threshold}
+      lower: ${off_threshold}
+    filters:
+      - delayed_off: ${current_off_delay}
+  - platform: template
     id: line1_detect
     name: "Machine 1 Running"
     device_class: power
-    threshold:
-      upper: ${on_threshold}
-      lower: ${off_threshold}
-    filters:
-      - delayed_off: ${current_off_delay}
+    lambda: |-
+      return id(line1_sensed).state ||
+             (id(ct_demand).state && ${ct_gate_num} == 1);
 
   - platform: analog_threshold
     sensor_id: line2_amps
+    id: line2_sensed
+    internal: true
+    threshold:
+      upper: ${on_threshold}
+      lower: ${off_threshold}
+    filters:
+      - delayed_off: ${current_off_delay}
+  - platform: template
     id: line2_detect
     name: "Machine 2 Running"
     device_class: power
-    threshold:
-      upper: ${on_threshold}
-      lower: ${off_threshold}
-    filters:
-      - delayed_off: ${current_off_delay}
+    lambda: |-
+      return id(line2_sensed).state ||
+             (id(ct_demand).state && ${ct_gate_num} == 2);
 
   - platform: analog_threshold
     sensor_id: line3_amps
+    id: line3_sensed
+    internal: true
+    threshold:
+      upper: ${on_threshold}
+      lower: ${off_threshold}
+    filters:
+      - delayed_off: ${current_off_delay}
+  - platform: template
     id: line3_detect
     name: "Machine 3 Running"
     device_class: power
-    threshold:
-      upper: ${on_threshold}
-      lower: ${off_threshold}
-    filters:
-      - delayed_off: ${current_off_delay}
+    lambda: |-
+      return id(line3_sensed).state ||
+             (id(ct_demand).state && ${ct_gate_num} == 3);
 
   - platform: analog_threshold
     sensor_id: line4_amps
-    id: line4_detect
-    name: "Machine 4 Running"
-    device_class: power
+    id: line4_sensed
+    internal: true
     threshold:
       upper: ${on_threshold}
       lower: ${off_threshold}
     filters:
       - delayed_off: ${current_off_delay}
+  - platform: template
+    id: line4_detect
+    name: "Machine 4 Running"
+    device_class: power
+    lambda: |-
+      return id(line4_sensed).state ||
+             (id(ct_demand).state && ${ct_gate_num} == 4);
 
   # -------------------------------------------------------------------
   # Broadcast line states — these ids are what packet_transport sends

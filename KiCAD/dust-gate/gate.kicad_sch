@@ -1624,6 +1624,145 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "power:+3V3"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "+3V3"
+				(at 0 3.556 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"+3V3\""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "+3V3_0_1"
+				(polyline
+					(pts
+						(xy -0.762 1.27) (xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54) (xy 0.762 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0) (xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "+3V3_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "power:+5V"
 			(power global)
 			(pin_numbers
@@ -2007,7 +2146,7 @@
 	)
 	(text "5 V supply shared by a gate pair;\ncommon ground with the ESP32.\nC201 (10 V) + C202: servo bulk and bypass,\nplace next to J202 (boot seat-stall\nbrowned out the shared PSU)"
 		(exclude_from_sim no)
-		(at 63.5 118.11 0)
+		(at 53.34 118.11 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2016,7 +2155,7 @@
 		)
 		(uuid "46d03c15-cd96-48a3-86bf-f72e7ffd5810")
 	)
-	(text "MG996R, J202 or J205:\n1 GND (brown)\n2 +5V (red)\n3 PWM (orange)"
+	(text "MG996R, J202:\n1 GND (brown)\n2 +5V (red)\n3 PWM (orange)"
 		(exclude_from_sim no)
 		(at 195.58 86.36 0)
 		(effects
@@ -2026,6 +2165,16 @@
 			(justify left bottom)
 		)
 		(uuid "4eec55ca-8353-4c16-847e-d5ba3458544d")
+	)
+	(text "Optional current sensor (split-core CT, 30 A = 1 V, built-in burden):\nclamp it around ONE hot conductor only.\nR203/R204 + C203 bias it to 1.65 V, R205 limits ADC pin\ncurrent during motor inrush, C204 filters.\nLeave all of it out on gates without a sensor."
+		(exclude_from_sim no)
+		(at 186.69 125.73 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "582d85b7-7ef4-406b-a7c2-e2919c89a281")
 	)
 	(text "D201: stops USB from feeding the servo\nand the two 5 V supplies from\nfeeding each other"
 		(exclude_from_sim no)
@@ -2040,7 +2189,7 @@
 	)
 	(text "Manual open button:\n1 = D4/GPIO23, 2 = GND\nmomentary NO, INPUT_PULLUP, inverted"
 		(exclude_from_sim no)
-		(at 63.5 106.68 0)
+		(at 53.34 106.68 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2062,22 +2211,22 @@
 		(uuid "9569cae2-87b8-49a3-8a47-97de22910102")
 	)
 	(junction
-		(at 176.53 90.17)
+		(at 104.14 114.3)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "3b19b757-80c4-4cfd-93c5-38ea82d3dd34")
+		(uuid "2e0068f7-1e7e-4f50-88f7-57ef0795a084")
+	)
+	(junction
+		(at 127 124.46)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "36a7f158-ad0c-49f1-a165-8e0276a5bcc8")
 	)
 	(junction
 		(at 73.66 77.47)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "434b5958-0e47-4e90-8fe9-c583be8c0099")
-	)
-	(junction
-		(at 184.15 87.63)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "64f200db-6cdc-49bd-89c8-e031e1d666a0")
 	)
 	(junction
 		(at 88.9 71.12)
@@ -2104,10 +2253,16 @@
 		(uuid "8587186b-f3ab-4c80-a045-724e0e4e4d5b")
 	)
 	(junction
-		(at 173.99 85.09)
+		(at 127 135.89)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "cd75022b-a62e-49c6-b909-ed9dd5aeacaa")
+		(uuid "99d88bc2-538f-4984-ad0a-a9ff2e118772")
+	)
+	(junction
+		(at 134.62 124.46)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "bf78ed4c-61bf-4ca5-909f-013518071b41")
 	)
 	(junction
 		(at 93.98 71.12)
@@ -2128,16 +2283,8 @@
 		(uuid "fe90c07c-2703-4619-a878-491577173b76")
 	)
 	(no_connect
-		(at 149.86 87.63)
-		(uuid "253ccc8c-92d5-4b30-9e89-bafc467e6f99")
-	)
-	(no_connect
 		(at 149.86 97.79)
 		(uuid "2f2ba2f4-7a84-4bd4-ba69-6186a0069bb0")
-	)
-	(no_connect
-		(at 104.14 82.55)
-		(uuid "bc0fb860-38ac-4a08-b965-8b836d10a85f")
 	)
 	(no_connect
 		(at 104.14 90.17)
@@ -2161,6 +2308,36 @@
 	)
 	(wire
 		(pts
+			(xy 149.86 87.63) (xy 152.4 87.63)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "043785de-43e9-436e-a429-08f328a780e6")
+	)
+	(wire
+		(pts
+			(xy 134.62 133.35) (xy 134.62 135.89)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0ccf80a8-bf06-41bb-bd70-210708d76cbe")
+	)
+	(wire
+		(pts
+			(xy 134.62 116.84) (xy 134.62 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0e8c7004-123c-4ea6-bc82-4aa635309e7f")
+	)
+	(wire
+		(pts
 			(xy 166.37 82.55) (xy 170.18 82.55)
 		)
 		(stroke
@@ -2178,6 +2355,16 @@
 			(type default)
 		)
 		(uuid "15562257-4a62-4aef-94ee-2c900aa417cf")
+	)
+	(wire
+		(pts
+			(xy 137.16 116.84) (xy 134.62 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1822c876-6b96-4d1c-b3e2-611b781a6eff")
 	)
 	(wire
 		(pts
@@ -2201,7 +2388,7 @@
 	)
 	(wire
 		(pts
-			(xy 149.86 90.17) (xy 176.53 90.17)
+			(xy 149.86 90.17) (xy 185.42 90.17)
 		)
 		(stroke
 			(width 0)
@@ -2211,7 +2398,7 @@
 	)
 	(wire
 		(pts
-			(xy 185.42 87.63) (xy 184.15 87.63)
+			(xy 182.88 87.63) (xy 185.42 87.63)
 		)
 		(stroke
 			(width 0)
@@ -2231,13 +2418,13 @@
 	)
 	(wire
 		(pts
-			(xy 176.53 90.17) (xy 185.42 90.17)
+			(xy 114.3 121.92) (xy 114.3 124.46)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "240c4646-c6de-4b3f-bc65-1d19b35b2133")
+		(uuid "25edfa28-3c69-410e-963c-d29abe346e65")
 	)
 	(wire
 		(pts
@@ -2251,33 +2438,33 @@
 	)
 	(wire
 		(pts
-			(xy 173.99 69.85) (xy 173.99 85.09)
+			(xy 127 135.89) (xy 127 138.43)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "2bf37018-07d5-47ef-a5bc-6c42d5321cd8")
+		(uuid "3425c701-f758-4356-acf1-18727f7b8dcc")
 	)
 	(wire
 		(pts
-			(xy 185.42 69.85) (xy 173.99 69.85)
+			(xy 134.62 135.89) (xy 127 135.89)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "40aae12a-349c-4e8c-92ea-de896b28f01d")
+		(uuid "373190c1-6d6f-4db6-888c-1eb77b01998d")
 	)
 	(wire
 		(pts
-			(xy 185.42 72.39) (xy 184.15 72.39)
+			(xy 127 124.46) (xy 127 125.73)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4172f7d2-67f6-4a6a-9d92-9767673a0c1f")
+		(uuid "4b7c2982-9c0e-44a5-83c7-888e60cce998")
 	)
 	(wire
 		(pts
@@ -2291,13 +2478,23 @@
 	)
 	(wire
 		(pts
-			(xy 149.86 85.09) (xy 173.99 85.09)
+			(xy 149.86 85.09) (xy 185.42 85.09)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "5053f17b-b573-4083-bb8c-8259b4a52575")
+	)
+	(wire
+		(pts
+			(xy 104.14 114.3) (xy 104.14 115.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5f13a9a0-a408-49d8-bff9-7da1d9ef28d0")
 	)
 	(wire
 		(pts
@@ -2308,6 +2505,26 @@
 			(type default)
 		)
 		(uuid "65ff7402-0e12-4b29-93fa-b93423b83387")
+	)
+	(wire
+		(pts
+			(xy 104.14 82.55) (xy 101.6 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6b39f46b-2f2d-46c2-aa0f-220c63da9446")
+	)
+	(wire
+		(pts
+			(xy 127 133.35) (xy 127 135.89)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6ca1f740-a559-4894-bb65-61d3bd850290")
 	)
 	(wire
 		(pts
@@ -2331,6 +2548,36 @@
 	)
 	(wire
 		(pts
+			(xy 134.62 124.46) (xy 134.62 125.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "85f2e459-4537-48d0-bd50-3d1aeeaffa67")
+	)
+	(wire
+		(pts
+			(xy 101.6 114.3) (xy 104.14 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "88759cc3-85c6-48c2-beae-89665baffcb1")
+	)
+	(wire
+		(pts
+			(xy 104.14 114.3) (xy 114.3 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8d032bcd-6135-4594-b98f-18b60e1a5135")
+	)
+	(wire
+		(pts
 			(xy 181.61 97.79) (xy 185.42 97.79)
 		)
 		(stroke
@@ -2341,6 +2588,26 @@
 	)
 	(wire
 		(pts
+			(xy 127 124.46) (xy 134.62 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9246b68f-aef1-49c4-82aa-ecaa12f3b4cf")
+	)
+	(wire
+		(pts
+			(xy 114.3 124.46) (xy 116.84 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "946d32ce-af20-401c-b069-266537dbfb46")
+	)
+	(wire
+		(pts
 			(xy 179.07 100.33) (xy 185.42 100.33)
 		)
 		(stroke
@@ -2348,16 +2615,6 @@
 			(type default)
 		)
 		(uuid "99a74db4-1b1d-4010-a15c-ff271985c3cb")
-	)
-	(wire
-		(pts
-			(xy 173.99 85.09) (xy 185.42 85.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9b3f403a-dc9a-4541-a21e-743dd8f6d31a")
 	)
 	(wire
 		(pts
@@ -2391,6 +2648,26 @@
 	)
 	(wire
 		(pts
+			(xy 101.6 82.55) (xy 101.6 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a6553aa7-feea-453d-b02d-d75ec6ef7cb7")
+	)
+	(wire
+		(pts
+			(xy 121.92 114.3) (xy 137.16 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a6ec5f3e-bf81-4cc8-b2c2-072c584ad150")
+	)
+	(wire
+		(pts
 			(xy 78.74 80.01) (xy 78.74 83.82)
 		)
 		(stroke
@@ -2421,6 +2698,16 @@
 	)
 	(wire
 		(pts
+			(xy 104.14 123.19) (xy 104.14 125.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b99fdd19-462c-4fe7-8d72-334f87404242")
+	)
+	(wire
+		(pts
 			(xy 166.37 92.71) (xy 181.61 92.71)
 		)
 		(stroke
@@ -2431,33 +2718,13 @@
 	)
 	(wire
 		(pts
-			(xy 185.42 74.93) (xy 176.53 74.93)
+			(xy 124.46 124.46) (xy 127 124.46)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c219e318-ba14-44c1-bfb1-3ad3b47c409e")
-	)
-	(wire
-		(pts
-			(xy 176.53 74.93) (xy 176.53 90.17)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ce3265c8-a271-4c84-8f88-10933ebd618f")
-	)
-	(wire
-		(pts
-			(xy 184.15 87.63) (xy 182.88 87.63)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "de963767-b465-4510-b414-13e19de49585")
+		(uuid "c50beb86-4915-41c6-aae7-d6c0f7c8a879")
 	)
 	(wire
 		(pts
@@ -2501,16 +2768,6 @@
 	)
 	(wire
 		(pts
-			(xy 184.15 72.39) (xy 184.15 87.63)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f61009b3-dffc-4dad-907a-deab181e3f46")
-	)
-	(wire
-		(pts
 			(xy 179.07 95.25) (xy 179.07 100.33)
 		)
 		(stroke
@@ -2518,6 +2775,83 @@
 			(type default)
 		)
 		(uuid "fd9e0cf6-bf92-41be-904e-dd14ac61bb49")
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 114.3 121.92 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "070cc873-e356-4a55-91ea-6e8055236a4b")
+		(property "Reference" "#PWR010"
+			(at 114.3 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 114.3 118.364 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 114.3 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 114.3 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 114.3 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5a83db75-2476-4545-9b8c-4c6e63a161b3")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "#PWR010")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(symbol
 		(lib_id "power:+5V")
@@ -2591,6 +2925,164 @@
 			(project "dust-gate"
 				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
 					(reference "#PWR05")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 152.4 87.63 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1d8c1049-1195-490e-a5dc-e426c5b3ce21")
+		(property "Reference" "#PWR011"
+			(at 148.59 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 155.956 87.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 152.4 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 152.4 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 152.4 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f83b8821-2302-40fa-b3ab-4a8e992d90bb")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "#PWR011")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 134.62 129.54 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1eb9193e-6235-4b8e-a6e5-dbb6be373542")
+		(property "Reference" "C203"
+			(at 135.255 127 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10u"
+			(at 135.255 132.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "dust-collection:C_Disc_D5.0mm_W2.5mm_P5.00mm_CNC"
+			(at 134.62 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 134.62 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 134.62 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a277ecd7-c38a-4029-9003-c0f848c8d000")
+		)
+		(pin "2"
+			(uuid "f783de89-9e6c-4001-a92b-972552e32bc0")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "C203")
 					(unit 1)
 				)
 			)
@@ -2914,6 +3406,86 @@
 	)
 	(symbol
 		(lib_id "Connector:Screw_Terminal_01x02")
+		(at 142.24 116.84 0)
+		(mirror x)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3055c0c1-f7aa-436c-b7c8-b095f44cd2bc")
+		(property "Reference" "J206"
+			(at 142.24 119.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "SCT-013-030"
+			(at 142.24 111.76 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "dust-collection:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal_CNC"
+			(at 142.24 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 142.24 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic screw terminal, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 142.24 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4d20f018-ebd9-4a60-8435-bb31742a57b7")
+		)
+		(pin "2"
+			(uuid "a6aee568-3293-4c56-8917-a5a45c1e1cbf")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "J206")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:Screw_Terminal_01x02")
 		(at 88.9 92.71 0)
 		(mirror y)
 		(unit 1)
@@ -2987,6 +3559,85 @@
 			(project "dust-gate"
 				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
 					(reference "J204")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 118.11 114.3 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "37614abf-3279-42a2-8ac9-beb2ba1e9579")
+		(property "Reference" "R205"
+			(at 118.11 112.268 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "5.1k"
+			(at 118.11 114.3 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "dust-collection:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal_CNC"
+			(at 118.11 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 118.11 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 118.11 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ce7ac2f8-7827-491b-89e9-e4b97959112b")
+		)
+		(pin "2"
+			(uuid "cd4a791e-8868-4a6b-aaa8-457be3d026ec")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "R205")
 					(unit 1)
 				)
 			)
@@ -3149,6 +3800,83 @@
 		)
 	)
 	(symbol
+		(lib_id "power:GND")
+		(at 104.14 125.73 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3dd941e5-39a7-405c-8cea-6358f77cde75")
+		(property "Reference" "#PWR012"
+			(at 104.14 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 104.14 129.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 104.14 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 104.14 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 104.14 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "b8796b76-23bf-412d-ac5c-0763cdb24660")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "#PWR012")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+5V")
 		(at 182.88 87.63 90)
 		(unit 1)
@@ -3300,91 +4028,6 @@
 			(project "dust-gate"
 				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
 					(reference "D201")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector:Screw_Terminal_01x03")
-		(at 190.5 72.39 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "4354fd42-9e77-449b-a734-5c4daaf2c304")
-		(property "Reference" "J205"
-			(at 193.04 71.1199 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "SERVO MG996R"
-			(at 193.04 73.6599 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "dust-collection:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal_CNC"
-			(at 190.5 72.39 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 190.5 72.39 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Generic screw terminal, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 190.5 72.39 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e6b3213a-5e48-40c1-b102-0be26e2a3fad")
-		)
-		(pin "2"
-			(uuid "4c05825e-ed5a-4efc-a4af-15dd1bb0c5b4")
-		)
-		(pin "3"
-			(uuid "55336e56-d892-4420-9c2e-0cdf191327fa")
-		)
-		(instances
-			(project "dust-gate"
-				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
-					(reference "J205")
 					(unit 1)
 				)
 			)
@@ -3549,6 +4192,164 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 104.14 119.38 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "53fda6b5-7b5f-43b1-bacb-81a8d6062918")
+		(property "Reference" "C204"
+			(at 104.775 116.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100n"
+			(at 104.775 121.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "dust-collection:C_Disc_D5.0mm_W2.5mm_P5.00mm_CNC"
+			(at 104.14 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 104.14 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 104.14 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "83ce9dba-0139-4f46-bf90-4f7bc1c39b25")
+		)
+		(pin "2"
+			(uuid "0297956e-addb-4d63-837f-f1624c47ba23")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "C204")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 127 138.43 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "66f2e826-bd2e-47e1-8f83-ce6bed8e1d24")
+		(property "Reference" "#PWR013"
+			(at 127 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 127 142.24 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 127 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 127 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 127 138.43 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "9ff4945e-79fc-434f-b055-daf89c9753aa")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "#PWR013")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
 		(at 93.98 83.82 0)
 		(unit 1)
@@ -3620,6 +4421,85 @@
 			(project "dust-gate"
 				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
 					(reference "#PWR02")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 120.65 124.46 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "6e1772af-0408-4919-9224-365dab247c25")
+		(property "Reference" "R203"
+			(at 120.65 122.428 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10k"
+			(at 120.65 124.46 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "dust-collection:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal_CNC"
+			(at 120.65 124.46 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 120.65 124.46 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 120.65 124.46 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1fea82b4-260b-4fed-bb0c-b87f4fb04224")
+		)
+		(pin "2"
+			(uuid "cf79e634-e676-4748-96aa-53c02dd0a969")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "R203")
 					(unit 1)
 				)
 			)
@@ -4128,6 +5008,85 @@
 			(project "dust-gate"
 				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
 					(reference "R201")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 127 129.54 180)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "f454f57c-5bc6-43c3-805d-73fc74ae88e8")
+		(property "Reference" "R204"
+			(at 124.968 129.54 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10k"
+			(at 127 129.54 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "dust-collection:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal_CNC"
+			(at 127 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 127 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 127 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "b99b99b5-2ca9-4fa7-bdfb-40ce13ad4955")
+		)
+		(pin "2"
+			(uuid "d24c0069-d646-4753-8482-70405817fe22")
+		)
+		(instances
+			(project "dust-gate"
+				(path "/6907ff8b-9afd-4d9e-be5a-a18a9b20129f/ddca5b75-9deb-44b7-a390-3c756c787b31"
+					(reference "R204")
 					(unit 1)
 				)
 			)

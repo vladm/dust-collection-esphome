@@ -8,10 +8,11 @@
 # stagger. As shipped it is gate 1.
 #
 # PINS:
-#   GPIO10 (D10) ..... servo PWM (J202/J205)
+#   GPIO10 (D10) ..... servo PWM (J202)
 #   GPIO9  (D9) ...... "opened" LED (J203-1)
 #   GPIO8  (D8) ...... "closed" LED (J203-2)
 #   GPIO23 (D4) ...... manual open push-button to GND (J204)
+#   GPIO1  (D0) ...... optional SCT-013-030 current sensor (J206)
 #
 # Behavior:
 #   * Machine on its line starts -> gate opens immediately
@@ -27,6 +28,10 @@
 #     release it returns to hub control (or stays open if the machine
 #     is running or the HA override is set). Gate only: the collector
 #     is started by the hub's own manual switch
+#   * Optional current sensor (ct_fitted): a machine sensed here is
+#     reported to the hub, which treats it like one of its own lines
+#     (starts the collector, then opens this gate over the normal path).
+#     The gate never opens on its own reading: no hub, no collector
 #   * Hub silent for 15 s -> fail-safe close (collector relay is on the
 #     hub, so in that scenario the collector is off too)
 #   * Encrypted ESP-NOW with rolling-code replay protection
@@ -53,6 +58,9 @@ substitutions:
   # Physical rotation direction: "1.0" normal, "-1.0" reversed.
   # MG996R rotates opposite to the Futaba S3004 for the same pulse change.
   servo_direction: "1.0"
+  # "true" on a gate with an SCT-013-030 clamp on J206 (R203..R205, C203
+  # and C204 fitted). Also set ct_gate_num and the MAC on the hub.
+  ct_fitted: "false"
   # ---- Same on every gate ----
   board: seeed_xiao_esp32c5
   servo_pin: GPIO10
@@ -64,6 +72,17 @@ substitutions:
   # Position change per 20 ms loop tick (full range is -1.0..+1.0).
   # 0.02 = slow 2 s sweep; 0.05 = ~0.8 s, servo runs at its natural speed.
   sweep_step: "0.045"
+  # Current sensor; same meaning as on the hub
+  ct_adc_pin: GPIO1
+  ct_broadcast_interval: 2s         # state + heartbeat to the hub
+  sample_duration: 100ms            # RMS window (>= a few AC cycles)
+  samples: 15                       # ADC samples averaged per reading
+  sense_interval: 150ms             # must stay > sample_duration
+  on_threshold: "1.5"               # RMS amps: machine ON above this
+  off_threshold: "0.8"              # ...OFF below this (hysteresis)
+  current_off_delay: 3s             # ride through brief dips
+  report_noise_floor: "0.3"         # HA-facing readings below this show 0
+  report_interval: 10s              # HA-facing amp readings publish rate
 
 esphome:
   name: ${device_name}
@@ -91,20 +110,32 @@ packet_transport:
     espnow_id: espnow_bus
     providers:
       - name: ${hub_name}
-        # NOTE: on a consumer the key goes HERE (decrypts this
-        # provider's packets). Top-level `encryption:` is for outgoing
-        # broadcasts only and fails validation on a receive-only node
-        # ("No sensors or binary sensors to encrypt").
+        # NOTE: this key decrypts the hub's packets. The top-level
+        # `encryption:` below is for this gate's own broadcasts.
         encryption: !secret espnow_psk
+    # Outgoing: the current-sensor state for the hub. Other gates ignore
+    # it (not a peer), and so does the hub unless ct_gate_num names this
+    # gate. Sent on change and every ${ct_broadcast_interval}.
+    encryption: !secret espnow_psk
+    rolling_code_enable: true
+    update_interval: ${ct_broadcast_interval}
+    binary_sensors:
+      - ct_running
+    sensors:
+      - id: gate_uptime
+        broadcast_id: heartbeat
     # Optional extra hardening (2-way challenge-response on top of the
     # hub's rolling code). Rolling code alone already blocks replays:
     # ping_pong_enable: true
 
 logger:
     level: DEBUG
+    logs:
+      sensor: INFO      # the ct_clamp chain publishes several times a second
+      ct_clamp: INFO
     # For transport debugging, uncomment to see every received item
-    # ("Got sensor heartbeat ...", "Got binary sensor line3_current ..."):
-    # logs:
+    # ("Got sensor heartbeat ...", "Got binary sensor line3_current ...")
+    # (goes under logs: above):
     #   packet_transport: VERBOSE
 
 debug:
@@ -200,6 +231,7 @@ globals:
 # ---------------------------------------------------------------------
 sensor:
   - platform: uptime
+    id: gate_uptime
     name: Uptime
   - platform: wifi_signal
     name: WiFi Signal
@@ -220,6 +252,34 @@ sensor:
             // stop the link-down blink; a running sweep restores LEDs itself
             if (!id(is_moving)) id(set_leds_idle).execute();
           }
+
+  # Optional SCT-013-030 (J206), same chain as the hub's lines:
+  #   adc -> ct_clamp (AC RMS, cancels the 1.65 V bias) -> amps
+  - platform: adc
+    pin: ${ct_adc_pin}
+    id: ct_adc
+    attenuation: 12db
+    samples: ${samples}
+    sampling_mode: avg
+    internal: true
+  - platform: ct_clamp
+    sensor: ct_adc
+    id: ct_amps
+    internal: true            # detection path: full rate, not sent to API
+    sample_duration: ${sample_duration}
+    update_interval: ${sense_interval}
+    filters:
+      # 1 V at 30 A = 33.3 mV per amp
+      - calibrate_linear:
+          - 0.0 -> 0.0
+          - 0.0333 -> 1.0
+  - platform: copy
+    source_id: ct_amps
+    name: "Machine Current"
+    internal: ${ct_fitted != "true"}
+    filters:
+      - throttle: ${report_interval}
+      - lambda: 'return x < ${report_noise_floor} ? 0.0f : x;'
 
 text_sensor:
   - platform: debug
@@ -253,6 +313,21 @@ binary_sensor:
           else:
             - logger.log: "Machine off -> closing blast gate"
             - script.execute: close_valve
+
+  # Local current sensor, broadcast to the hub. Without a sensor the ADC
+  # pin floats, so ct_fitted forces this OFF.
+  - platform: analog_threshold
+    sensor_id: ct_amps
+    id: ct_running
+    name: "Machine Running (local sensor)"
+    internal: ${ct_fitted != "true"}
+    device_class: power
+    threshold:
+      upper: ${on_threshold}
+      lower: ${off_threshold}
+    filters:
+      - lambda: 'return x && ${ct_fitted};'
+      - delayed_off: ${current_off_delay}
 
   # Manual open button (MOMENTARY, to GND) — open while held. Hub closes
   # are skipped while it is down; on release the gate closes unless the
