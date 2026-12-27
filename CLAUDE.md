@@ -25,8 +25,10 @@ its configs and schematics are frozen in `ver-1/` — don't change them for new 
 
 - **Transport**: native ESPHome `espnow` + `packet_transport` (broadcast mode).
   Hub is the provider; gates register the hub MAC as a peer. Gates also broadcast
-  `ct_running` + a heartbeat; the hub takes only the `ct_gate_num` gate (its MAC must
-  be a hub peer, ESPHome drops packets from unknown senders). Chosen over
+  `manual_open`, `ct_running` + a heartbeat; the hub takes `manual_open` from
+  `esp32-dust-gate1..4` and `ct_running` only from the `ct_gate_num` gate. ESPHome drops
+  packets from unknown senders, so the hub sets `auto_add_peer` (no gate MACs needed;
+  the PSK authenticates). Chosen over
   UDP/TCP for independence from Wi-Fi infrastructure and lowest latency.
 - **Security**: XXTEA encryption (shared PSK) + `rolling_code_enable` for
   replay protection. On a **consumer**, the key goes under
@@ -45,8 +47,10 @@ its configs and schematics are frozen in `ver-1/` — don't change them for new 
 
 **Hub** (per line): ADC (multi-sample avg) → `ct_clamp` (AC RMS, cancels ACS724 DC
 offset) → `calibrate_linear` (V→A) → `analog_threshold` (`lineN_sensed`, on/off
-hysteresis + short delayed_off) → `lineN_detect` = sensed OR (`ct_demand` AND N ==
-`ct_gate_num`). `ct_demand` is the CT gate's `ct_running`, dropped when its heartbeat
+hysteresis + short delayed_off) → `lineN_detect` = sensed OR `gateN_manual_open` OR
+(`ct_demand` AND N == `ct_gate_num`). `gateN_manual_open` is gate N's button, dropped by a
+`timeout` filter when that gate goes silent; the filter clears `has_state()` but not
+`.state`, so read it with `get_state_default(false)`. `ct_demand` is the CT gate's `ct_running`, dropped when its heartbeat
 is older than `ct_link_timeout_ms` (a dead gate must not hold the collector on). What gets broadcast is a template
 wrapper `lineN_current` = `lineN_detect` OR (external switch AND N ==
 `external_gate_num`) — the id the gates bind to, so the external switch opens
@@ -96,7 +100,9 @@ the hub; the gate never opens on its own reading (hub stays authoritative). With
 `ct_fitted` false `ct_running` is forced OFF, since the ADC pin floats.
 **Manual open button** (`manual_open`, momentary): open while held — it blocks
 the same two hub closes as `ha_override`; release closes unless the override is
-set or the line is ON with a live hub link. Fail-safe still closes a held gate.
+set or the line is ON with a live hub link. The hub sees the press as demand on that
+line, so the collector starts and the line stays ON through the run-on after release.
+Fail-safe still closes a held gate.
 Boot closes the valve after `boot_close_delay` (none by default; the
 second gate of a pair sharing a PSU waits longer than the first one's boot hold —
 production gates 1+2 and 3+4 each share one, and simultaneous seat-stall at
@@ -126,7 +132,6 @@ all that differs. Gate↔line pairing: gateN ↔ lineN_current.
 Secrets (`secrets.yaml`): `wifi_ssid`, `wifi_password`, `wifi_domain`,
 `wifi_fallback_password`, `api_key` (shared fleet key), `ota_password`,
 `espnow_psk`, `dust_hub_mac` (hub MAC for gate peer registration),
-`dust_ct_gate_mac` (CT gate's MAC for hub peer registration; dummy if none),
 optional `wifi_bssid_2g`.
 
 ## Hardware notes

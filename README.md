@@ -32,7 +32,8 @@ adapter between gate controlling module and ball valve.
   "external" switch that also opens one configured gate (`external_gate_num`,
   currently gate 4) with full machine-path sequencing — start delay, run-on, gate
   held open until the relay drops — plus a "Remote Collection" switch for HA/voice.
-- A push-button at each gate opens that gate while it is held down.
+- A push-button at each gate opens that gate while it is held down and starts the
+  collector; after release the gate stays open through the run-on.
 - One gate can carry its own split-core current sensor, for a machine whose supply
   doesn't run past the hub (a 240 V table saw, say). It starts the collector and
   opens that gate just like a machine wired to the hub.
@@ -58,9 +59,11 @@ adapter between gate controlling module and ball valve.
   link does not depend on Wi-Fi infrastructure, and for lowest latency.
 - **Security** — XXTEA encryption with a shared PSK plus `rolling_code_enable` for
   replay protection.
-- **Gate to hub** — every gate also broadcasts its current-sensor state and a
-  heartbeat; the hub listens only to the gate named by `ct_gate_num`, whose MAC it
-  registers as a peer.
+- **Gate to hub** — every gate also broadcasts its manual-button state, its
+  current-sensor state and a heartbeat. The hub reads the button of
+  `esp32-dust-gate1`..`4`, and the current sensor only of the gate named by
+  `ct_gate_num`. `auto_add_peer` lets it accept the gates without their MACs; the PSK
+  still decides whose data counts.
 - **Traffic** — state changes transmit immediately; a full-state reconciliation
   broadcast and a more frequent heartbeat (uptime sensor) go out periodically.
 
@@ -84,7 +87,10 @@ lockout) treats it like a machine wired to the hub. If that gate goes silent for
 `ct_link_timeout_ms`, its machine counts as stopped, so a dead gate can't keep the
 collector running.
 
-Collector demand = **any machine running** OR **latching manual switch** OR
+Each gate's manual open button is ORed into `lineN_detect` the same way (gate N on line
+N), with the same timeout, so "Machine N Running" also shows ON while it is pressed.
+
+Collector demand = **any machine running** (or a gate's manual button held) OR **latching manual switch** OR
 **latching external switch** OR **"Remote Collection"**. Every path except Remote
 Collection has a short start delay (`collector_start_delay`): the machine path
 via `delayed_on` on `any_machine_on`, the manual switch via `delayed_on` on its GPIO
@@ -101,7 +107,7 @@ The relay itself is `internal:` — every path goes through
 the `collector_start_req` / `collector_stop` scripts, so the minimum-off lockout can never
 be bypassed. A start requested during the lockout is *queued*: it waits out the
 remainder and then re-checks that demand is live at that moment (a machine
-currently running, manual/external switch on, or Remote Collection on — not the
+currently running, a gate button held, manual/external switch on, or Remote Collection on — not the
 run-on tail of a machine that already stopped). Relay and LED use
 `restore_mode: ALWAYS_OFF`, and a fresh boot implies a full lockout. A periodic
 reconciliation makes the relay level-driven, so it converges on demand even
@@ -123,10 +129,13 @@ fail-safe close and a reboot also clear the override. The override only moves th
 gate; use "Remote Collection" on the hub to run the collector.
 
 **Manual open button:** the gate is open while the button is held, and hub-driven
-closes are skipped meanwhile. On release it goes back to hub control: it closes, or
-stays open if its machine is running or the HA override is set. The hub-loss
-fail-safe still closes a held gate; press again to reopen it. Like the HA override
-it moves only the gate — run the collector with the hub's manual switch.
+closes are skipped meanwhile. The hub treats the press as a machine running on that
+line, so it starts the collector and runs on after the release, with the gate held open
+until the relay drops. During the minimum-off lockout the start waits, and happens only
+if the button is still held when the lockout ends. If another machine is running,
+the gate closes soon after release instead. It also stays open if its machine is running
+or the HA override is set. The hub-loss fail-safe still closes a held gate; press again
+to reopen it. Without a hub link the button moves only the gate.
 
 Boot waits `boot_close_delay` (staggered between gates that share a PSU), then
 drives the valve straight to closed and holds it briefly. `open_valve` therefore does
@@ -297,9 +306,8 @@ the SCT-013-000 has a current output and needs a burden resistor this board does
 To use it:
 
 1. On that gate, set `ct_fitted: "true"`.
-2. Put that gate's MAC (from its boot log, uppercase) in `dust_ct_gate_mac`.
-3. On the hub, set `ct_gate_num` to the gate's number, then flash both.
-4. Watch the gate's "Machine Current" and set its `on_threshold` / `off_threshold`.
+2. On the hub, set `ct_gate_num` to the gate's number, then flash both.
+3. Watch the gate's "Machine Current" and set its `on_threshold` / `off_threshold`.
 
 Leave `ct_fitted` at `"false"` on gates without a clamp: their ADC pin floats.
 
@@ -307,34 +315,17 @@ Leave `ct_fitted` at `"false"` on gates without a clamp: their ADC pin floats.
 
 The hub config takes one sensor gate; each further one needs its own copy of the hub
 blocks below, so that one gate going silent doesn't affect the others. Gates without a
-sensor need nothing here: the hub broadcasts to them and doesn't need their MACs.
+sensor need nothing here.
 
 The example adds gate 4. For another gate, change every `4` in the names and in `== 4`,
 and don't reuse the gate already set in `ct_gate_num`.
 
 1. On gate 4, set `ct_fitted: "true"`. Its `device_name` must match the `provider` name
    used below.
-2. In `secrets.yaml`, add gate 4's MAC (from its boot log, uppercase). If you commit the
-   hub change, add a dummy MAC to `secrets.yaml-sample.txt` too, or CI fails:
-
-   ```yaml
-   dust_ct_gate4_mac: "AA:BB:CC:44:55:67"
-   ```
-
-3. In `esp32-dust-hub.yaml`, add these entries to the lists that are already there (don't
+2. In `esp32-dust-hub.yaml`, add these entries to the lists that are already there (don't
    repeat the top-level keys):
 
    ```yaml
-   espnow:
-     peers:
-       - !secret dust_ct_gate4_mac
-
-   packet_transport:
-     - platform: espnow
-       providers:
-         - name: esp32-dust-gate4
-           encryption: !secret espnow_psk
-
    globals:
      - id: last_ct4_rx_ms
        type: uint32_t
@@ -366,15 +357,16 @@ and don't reuse the gate already set in `ct_gate_num`.
                 (millis() - id(last_ct4_rx_ms)) < ${ct_link_timeout_ms};
    ```
 
-4. In the hub's `line4_detect`, add the new gate to the lambda:
+3. In the hub's `line4_detect`, add the new gate to the lambda:
 
    ```yaml
    lambda: |-
      return id(line4_sensed).state || id(ct4_demand).state ||
+            id(gate4_manual_open).get_state_default(false) ||
             (id(ct_demand).state && ${ct_gate_num} == 4);
    ```
 
-5. Flash the hub and gate 4, then set that gate's thresholds as above.
+4. Flash the hub and gate 4, then set that gate's thresholds as above.
 
 ### ACS724 input chain (per line)
 
@@ -429,7 +421,6 @@ cp esphome/secrets.yaml-sample.txt esphome/secrets.yaml
 | `ota_password` | OTA password |
 | `espnow_psk` | ESP-NOW XXTEA pre-shared key (same on all 5 nodes) |
 | `dust_hub_mac` | Hub MAC, registered as an ESP-NOW peer by the gates — **uppercase hex** |
-| `dust_ct_gate_mac` | MAC of the gate with a current sensor, registered as a peer by the hub — **uppercase hex**; keep the sample value if there is none |
 | `web_username`, `web_password` | Login for each node's web page |
 | `wifi_bssid_2g` | Optional — pin nodes to one AP's 2.4 GHz radio |
 
@@ -456,7 +447,8 @@ flashing any gate — a gate with the wrong peer MAC will hear nothing.
 
 Copy the gate config once per gate and set the "Per gate" substitutions, for example
 for gate 2 `device_name: esp32-dust-gate2`, `line_channel: line2_current`, and
-`boot_close_delay: "1.5s"` if it shares a 5 V supply with gate 1:
+`boot_close_delay: "1.5s"` if it shares a 5 V supply with gate 1. Keep the
+`esp32-dust-gateN` names: the hub listens for them, and gate N must follow line N.
 
 ```bash
 cp esphome/esp32-dust-gate.yaml esphome/esp32-dust-gate2.yaml
@@ -515,7 +507,7 @@ Hub, in `esp32-dust-hub.yaml`:
 | `reconcile_interval` | 5–10 s | Full-state broadcast |
 | `heartbeat_interval` | 1–3 s | Heartbeat publish |
 | `ct_gate_num` | `0`–`4` | Gate with its own current sensor; `0` = none. For more than one, see [Adding another gate with a sensor](#adding-another-gate-with-a-sensor) |
-| `ct_link_timeout_ms` | 10–30 s, in ms | Silence before that gate's machine counts as stopped; allow several `ct_broadcast_interval`s |
+| `ct_link_timeout_ms` | 10–30 s, in ms | Silence before a gate's machine counts as stopped and its manual button as released; allow several `ct_broadcast_interval`s |
 
 Gate, in `esp32-dust-gate.yaml`:
 
@@ -527,7 +519,7 @@ Gate, in `esp32-dust-gate.yaml`:
 | `sweep_step` | 0.02–0.05 | Position change per servo tick; higher is faster (roughly 2 s down to under 1 s) |
 | `servo_direction` | `1.0` | `-1.0` reverses travel |
 | `ct_fitted` | `"false"` | `"true"` on a gate with a current sensor; the sensing settings mean the same as on the hub |
-| `ct_broadcast_interval` | 1–5 s | How often the gate repeats its sensor state and heartbeat to the hub |
+| `ct_broadcast_interval` | 1–5 s | How often the gate repeats its button and sensor states and heartbeat to the hub |
 | `level_min` / `level_max` | 5–5.5 % / 10–11 % | Closed / open endpoints; trim per rig (setup step 4) |
 
 ## Home Assistant entities

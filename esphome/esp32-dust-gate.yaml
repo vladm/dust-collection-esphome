@@ -26,8 +26,10 @@
 #     the fail-safe and a reboot also clear the override
 #   * Manual open button: gate is open while the button is held; on
 #     release it returns to hub control (or stays open if the machine
-#     is running or the HA override is set). Gate only: the collector
-#     is started by the hub's own manual switch
+#     is running or the HA override is set). The press is also sent to
+#     the hub, which treats it like a machine on this line: starts the
+#     collector, and after release keeps this gate open through the
+#     run-on. With no hub link the button only moves the gate
 #   * Optional current sensor (ct_fitted): a machine sensed here is
 #     reported to the hub, which treats it like one of its own lines
 #     (starts the collector, then opens this gate over the normal path).
@@ -39,6 +41,8 @@
 
 substitutions:
   # ---- Per gate: set these in each copy ----
+  # The hub listens for esp32-dust-gate1..4; another name needs a matching
+  # `provider:` on the hub.
   device_name: esp32-dust-gate1
   friendly_name: "Dust Gate 1"
   line_channel: line1_current       # gate N follows lineN_current
@@ -59,7 +63,7 @@ substitutions:
   # MG996R rotates opposite to the Futaba S3004 for the same pulse change.
   servo_direction: "1.0"
   # "true" on a gate with an SCT-013-030 clamp on J206 (R203..R205, C203
-  # and C204 fitted). Also set ct_gate_num and the MAC on the hub.
+  # and C204 fitted). Also set ct_gate_num on the hub.
   ct_fitted: "false"
   # ---- Same on every gate ----
   board: seeed_xiao_esp32c5
@@ -113,14 +117,16 @@ packet_transport:
         # NOTE: this key decrypts the hub's packets. The top-level
         # `encryption:` below is for this gate's own broadcasts.
         encryption: !secret espnow_psk
-    # Outgoing: the current-sensor state for the hub. Other gates ignore
-    # it (not a peer), and so does the hub unless ct_gate_num names this
-    # gate. Sent on change and every ${ct_broadcast_interval}.
+    # Outgoing: the manual button and current-sensor states for the hub.
+    # Other gates ignore them (not a peer); the hub uses ct_running only
+    # if ct_gate_num names this gate. Sent on change and every
+    # ${ct_broadcast_interval}.
     encryption: !secret espnow_psk
     rolling_code_enable: true
     update_interval: ${ct_broadcast_interval}
     binary_sensors:
       - ct_running
+      - manual_open
     sensors:
       - id: gate_uptime
         broadcast_id: heartbeat
@@ -333,6 +339,9 @@ binary_sensor:
   # are skipped while it is down; on release the gate closes unless the
   # hub (with a live link) or the HA override still wants it open. The
   # fail-safe close is not blocked: press again to reopen.
+  # Broadcast to the hub, which starts the collector and answers with
+  # line_current ON, so on release the gate normally waits for the hub to
+  # finish the run-on.
   - platform: gpio
     id: manual_open
     name: "Manual Open"
@@ -355,7 +364,7 @@ binary_sensor:
               return id(ha_override) ||
                      (id(hub_alive) && id(line_current).state);
           then:
-            - logger.log: "Manual open released, machine or HA override active -> gate stays open"
+            - logger.log: "Manual open released, hub or HA override still wants it open -> gate stays open"
           else:
             - logger.log: "Manual open released -> closing blast gate"
             - script.execute: close_valve

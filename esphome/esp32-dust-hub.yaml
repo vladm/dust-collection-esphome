@@ -21,6 +21,8 @@
 #   * Senses current on 4 machine supply wires via ACS724-20AB
 #   * Optionally takes one more machine from a gate that has its own
 #     current sensor (ct_gate_num): ORed into that gate's line
+#   * Takes each gate's manual open button as demand on that gate's line,
+#     same as a running machine
 #   * Broadcasts per-line states + heartbeat to 4 blast-gate valve
 #     nodes over encrypted ESP-NOW with replay protection
 #   * Starts/stops the dust collector via relay:
@@ -71,12 +73,12 @@ substitutions:
   report_interval: 10s        # HA-facing amp readings publish rate
 
   # --- Gate with its own current sensor (ct_fitted on that gate) ---
-  ct_gate_num: "0"            # which gate (1-4) has it; 0 = none. Its MAC
-                              # goes in secrets as dust_ct_gate_mac.
+  ct_gate_num: "0"            # which gate (1-4) has it; 0 = none.
                               # More than one: see README
   ct_gate_name: esp32-dust-gate${ct_gate_num}  # that gate's device_name
-  ct_link_timeout_ms: "15000" # gate silent this long -> machine counts as
-                              # stopped (several ct_broadcast_intervals)
+  ct_link_timeout_ms: "15000" # gate silent this long -> its machine counts
+                              # as stopped and its manual button as released
+                              # (several ct_broadcast_intervals)
 
   # --- Dust collector relay ---
   collector_start_delay: 50ms # debounce only: collector motor spin-up
@@ -164,13 +166,13 @@ web_server:
 
 # ---------------------------------------------------------------------
 # ESP-NOW bus — broadcast mode, one encrypted packet reaches all
-# 4 valve nodes. The gate with a current sensor must be a peer, or its
-# packets are dropped.
+# 4 valve nodes. The gates broadcast back; packets from non-peers are
+# dropped, so auto_add_peer accepts them without listing their MACs. The
+# encryption key below still decides whose data is used.
 # ---------------------------------------------------------------------
 espnow:
   id: espnow_bus
-  peers:
-    - !secret dust_ct_gate_mac
+  auto_add_peer: true
 
 packet_transport:
   - platform: espnow
@@ -189,7 +191,15 @@ packet_transport:
       - id: hub_heartbeat
         broadcast_id: heartbeat
     providers:
-      - name: ${ct_gate_name}
+      - name: ${ct_gate_name}        # may repeat one of the gates below
+        encryption: !secret espnow_psk
+      - name: esp32-dust-gate1
+        encryption: !secret espnow_psk
+      - name: esp32-dust-gate2
+        encryption: !secret espnow_psk
+      - name: esp32-dust-gate3
+        encryption: !secret espnow_psk
+      - name: esp32-dust-gate4
         encryption: !secret espnow_psk
 
 # ---------------------------------------------------------------------
@@ -347,7 +357,8 @@ sensor:
 
 # ---------------------------------------------------------------------
 # Machine ON/OFF detection with hysteresis (lineN_sensed), ORed with the
-# current-sensor gate on its line (lineN_detect), plus the
+# current-sensor gate on its line and gate N's manual open button
+# (lineN_detect), plus the
 # broadcast wrappers (lineN_current) the valves actually receive:
 # detection ORed with the external switch on its designated gate.
 # A wrapper state change is transmitted to the valves immediately by
@@ -374,6 +385,52 @@ binary_sensor:
     on_release:
       - logger.log: "Gate ${ct_gate_num} current sensor: machine OFF or link lost"
 
+  # Manual open button on each gate: held = demand on that gate's line. The
+  # gates repeat it every ct_broadcast_interval; `timeout` drops the state
+  # when they stop, so a gate that dies while its button is held can't keep
+  # the collector on. The timeout clears has_state() but not .state: read
+  # these with get_state_default(false).
+  - platform: packet_transport
+    transport_id: valve_link
+    provider: esp32-dust-gate1
+    remote_id: manual_open
+    id: gate1_manual_open
+    internal: true
+    filters:
+      - timeout: ${ct_link_timeout_ms}ms
+    on_press:
+      - logger.log: "Gate 1 manual open button pressed"
+  - platform: packet_transport
+    transport_id: valve_link
+    provider: esp32-dust-gate2
+    remote_id: manual_open
+    id: gate2_manual_open
+    internal: true
+    filters:
+      - timeout: ${ct_link_timeout_ms}ms
+    on_press:
+      - logger.log: "Gate 2 manual open button pressed"
+  - platform: packet_transport
+    transport_id: valve_link
+    provider: esp32-dust-gate3
+    remote_id: manual_open
+    id: gate3_manual_open
+    internal: true
+    filters:
+      - timeout: ${ct_link_timeout_ms}ms
+    on_press:
+      - logger.log: "Gate 3 manual open button pressed"
+  - platform: packet_transport
+    transport_id: valve_link
+    provider: esp32-dust-gate4
+    remote_id: manual_open
+    id: gate4_manual_open
+    internal: true
+    filters:
+      - timeout: ${ct_link_timeout_ms}ms
+    on_press:
+      - logger.log: "Gate 4 manual open button pressed"
+
   - platform: analog_threshold
     sensor_id: line1_amps
     id: line1_sensed
@@ -389,6 +446,7 @@ binary_sensor:
     device_class: power
     lambda: |-
       return id(line1_sensed).state ||
+             id(gate1_manual_open).get_state_default(false) ||
              (id(ct_demand).state && ${ct_gate_num} == 1);
 
   - platform: analog_threshold
@@ -406,6 +464,7 @@ binary_sensor:
     device_class: power
     lambda: |-
       return id(line2_sensed).state ||
+             id(gate2_manual_open).get_state_default(false) ||
              (id(ct_demand).state && ${ct_gate_num} == 2);
 
   - platform: analog_threshold
@@ -423,6 +482,7 @@ binary_sensor:
     device_class: power
     lambda: |-
       return id(line3_sensed).state ||
+             id(gate3_manual_open).get_state_default(false) ||
              (id(ct_demand).state && ${ct_gate_num} == 3);
 
   - platform: analog_threshold
@@ -440,6 +500,7 @@ binary_sensor:
     device_class: power
     lambda: |-
       return id(line4_sensed).state ||
+             id(gate4_manual_open).get_state_default(false) ||
              (id(ct_demand).state && ${ct_gate_num} == 4);
 
   # -------------------------------------------------------------------
