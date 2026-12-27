@@ -38,3 +38,6 @@ fp-info-cache
 
 # Downloaded 3D model (LCSC C2857903): redistribution terms unchecked, keep local
 KiCAD/lib/dust-collection.3dshapes/MeanWell_IRM-10-5.step
+
+# Downloaded 3D model (degson.com, DG950-9.5-02P): redistribution terms unchecked, keep local
+KiCAD/lib/dust-collection.3dshapes/Degson_DG950-9.5-02P.step

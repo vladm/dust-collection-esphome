@@ -16,7 +16,7 @@ its configs and schematics are frozen in `ver-1/` — don't change them for new 
                       ESP-NOW broadcast (encrypted, rolling code)
   esp32-dust-hub  ────────────────────────────────────────────────►  esp32-dust-gate1..4
   (Waveshare ESP32-C5-MINI-KIT)                                       (Seeed XIAO ESP32-C5)
-   • 4x ACS712-30A current sensors (ADC GPIO1/3/4/5)                  • MG996R servo ball valve
+   • 4x ACS724-20AB current sensors (ADC GPIO1/3/4/5)                 • MG996R servo ball valve
    • dust collector relay (GPIO10)                                    • cover entity (damper)
    • latching external switch (GPIO23): collector + one gate          • open/closed LEDs
    • collector-on LED (GPIO9)                                         • manual open button (GPIO23)
@@ -43,7 +43,7 @@ its configs and schematics are frozen in `ver-1/` — don't change them for new 
 
 ## Control logic
 
-**Hub** (per line): ADC (multi-sample avg) → `ct_clamp` (AC RMS, cancels ACS712 DC
+**Hub** (per line): ADC (multi-sample avg) → `ct_clamp` (AC RMS, cancels ACS724 DC
 offset) → `calibrate_linear` (V→A) → `analog_threshold` (`lineN_sensed`, on/off
 hysteresis + short delayed_off) → `lineN_detect` = sensed OR (`ct_demand` AND N ==
 `ct_gate_num`). `ct_demand` is the CT gate's `ct_running`, dropped when its heartbeat
@@ -131,17 +131,20 @@ optional `wifi_bssid_2g`.
 
 ## Hardware notes
 
-- **ACS712-30A**: 66 mV/A at 5 V supply, 2.5 V idle midpoint. Each OUT feeds a
+- **ACS724LLCTR-20AB** (SOIC-8 on the hub PCB): 100 mV/A at 5 V, 2.5 V idle midpoint. Each VIOUT feeds a
   **5.1k/10k divider** (OUT → 5.1k → node A → 10k → GND; ADC taps node A;
-  100 nF node A → GND) → 43.7 mV/A, ~1.66 V midpoint, ±30 A inside the C5 ADC's
-  0–3.3 V range. `calibrate_linear: 0.0437 → 1.0` assumes this divider. `ver-1/`
-  boards use 10k/10k and `0.033`; don't mix the two.
+  100 nF node A → GND) → 66.2 mV/A, ~1.66 V midpoint, ±20 A inside the C5 ADC's
+  0–3.3 V range. `calibrate_linear: 0.0662 → 1.0` assumes this. Hub boards with
+  ACS712-30A modules need `0.0437`; `ver-1/` boards use 10k/10k and `0.033`. Don't mix them.
   Grounds of the 5 V sensor rail and ESP32 must be common.
 - **Floating ADC pins read up to 0..0.2 phantom amps** (noise RMS) — expected on
-  the bench with no sensors attached; disappears once the low-impedance ACS712
+  the bench with no sensors attached; disappears once the low-impedance ACS724
   outputs are connected. Thresholds need per-line calibration against real
-  machine draw (30 A parts have the family's highest noise floor in amps).
-- **Hub board**: mains in, on-board IRM-10-5 (5 V / 2 A) with C105 470 µF + C106
+  machine draw.
+- **Hub mains**: one 120 V line on J101 powers the board (via F101) and, unfused, pin 1 of
+  J110–J113; pin 2 is the sensed hot out. All machines share it: 15 A breaker max. The hot
+  bus copper needs a 14 AWG wire soldered along it. Machine neutrals return on J102 (both pins N).
+- **Hub board**: on-board IRM-10-5 (5 V / 2 A) with C105 470 µF + C106
   100 nF at its output (no max capacitive load in the datasheet: stay near 470 µF).
   The C5-MINI-KIT ties 5 V to USB VBUS; D101 (1N5819, optional: a wire link if left
   out) keeps USB power out of the 5 V rail, so on USB alone the sensors and relay
@@ -208,7 +211,7 @@ boot-close) each time it expires, even though ESP-NOW itself would keep working.
 
 ## Remaining / deployment checklist
 
-- [ ] Wire ACS712s + dividers; calibrate per-line on/off thresholds from the
+- [ ] Wire machines through J110–J113; calibrate per-line on/off thresholds from the
       throttled amp sensors (idle floor vs smallest machine draw).
 - [ ] New hub board = new MAC: update `dust_hub_mac`, reflash the gates.
 - [ ] Set each new gate's servo trim.

@@ -76,11 +76,27 @@
           "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
         ],
         [
+          "hole_clearance|221525000|68975000|7773365b-a734-414a-813d-8ab6e5b2f6d3|afbdd0f9-643a-49da-b3df-928b00ce2808",
+          "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
+        ],
+        [
           "hole_clearance|221525000|77975000|7773365b-a734-414a-813d-8ab6e5b2f6d3|afbdd0f9-643a-49da-b3df-928b00ce2808",
           "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
         ],
         [
+          "hole_clearance|225525000|155525000|b19490c9-a8b9-4e8b-be66-9e190fb8463f|6cf99456-44f0-4e8e-a676-e3a8dfb498e3",
+          "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
+        ],
+        [
+          "hole_clearance|225525000|68975000|7773365b-a734-414a-813d-8ab6e5b2f6d3|afbdd0f9-643a-49da-b3df-928b00ce2808",
+          "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
+        ],
+        [
           "hole_clearance|92475000|155525000|088c78f0-bc84-4290-8e09-a5a7c8975da8|0faab5eb-1a8c-492f-9638-74decd88a531",
+          "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
+        ],
+        [
+          "hole_clearance|92475000|68975000|c47532ce-0ab4-4231-adda-821a79e1c109|379a47cc-831b-4ae6-b6bc-468d03b865fc",
           "Fiducial dot inside its own mounting hole: CNC alignment mark, drilled away"
         ],
         [
@@ -584,7 +600,7 @@
       },
       {
         "netclass": "Mains",
-        "pattern": "unconnected-(U10?-IP*"
+        "pattern": "Net-(J11?-Pin_*"
       }
     ]
   },
@@ -737,7 +753,7 @@
         "uuid": "6907ff8b-9afd-4d9e-be5a-a18a9b20129f"
       }
     ],
-    "used_designators": "#FLG1",
+    "used_designators": "#FLG1,J102",
     "variants": []
   },
   "sheets": [

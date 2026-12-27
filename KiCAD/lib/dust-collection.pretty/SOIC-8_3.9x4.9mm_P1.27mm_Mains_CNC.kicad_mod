@@ -1,0 +1,173 @@
+(footprint "SOIC-8_3.9x4.9mm_P1.27mm_Mains_CNC"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "CNC milling, SOIC-8 (JEDEC MS-012AA) for the ACS724 mains current sensor. Pads 2.4 x 0.75 mm, 4.25 mm between the rows (stock 3.0 mm) for the mains isolation gap.")
+	(property "Reference" "REF**"
+		(at 0 -3.5 0)
+		(layer "F.SilkS")
+		(uuid "5713cddd-d2a9-4df8-87d5-df09a8506ef2")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "SOIC-8_3.9x4.9mm_P1.27mm_Mains_CNC"
+		(at 0 3.5 0)
+		(layer "F.Fab")
+		(uuid "5155b1ab-21b5-42d6-b807-3a1683caa00f")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "fcd45be4-00f7-4c00-a710-897d770bca17")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "e0dc76ce-575a-4075-b906-1dbc90cb52f4")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center -3.325 -2.58)
+		(end -3.225 -2.58)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "5c7abb59-1a87-4a75-98c3-0394dbe7c979")
+	)
+	(fp_rect
+		(start -4.78 -2.7)
+		(end 4.78 2.7)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "eca77489-fc4b-4ab2-acda-ee142f94259d")
+	)
+	(fp_rect
+		(start -1.95 -2.45)
+		(end 1.95 2.45)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "c7f5fa18-e393-4037-9eca-742435e73517")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 90)
+		(layer "F.Fab")
+		(uuid "ca75f263-c56d-4898-b3b8-b59a5c0d3e5f")
+		(effects
+			(font
+				(size 0.890909 0.890909)
+				(thickness 0.133636)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -3.325 -1.905)
+		(size 2.4 0.75)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(thermal_bridge_angle 45)
+		(uuid "edbc14db-04cc-4b53-a2db-1ae40dc34307")
+	)
+	(pad "2" smd roundrect
+		(at -3.325 -0.635)
+		(size 2.4 0.75)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(thermal_bridge_angle 45)
+		(uuid "63e1616d-447d-400c-9157-4ecfe3cd8209")
+	)
+	(pad "3" smd roundrect
+		(at -3.325 0.635)
+		(size 2.4 0.75)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(thermal_bridge_angle 45)
+		(uuid "83276bc8-d614-4d47-8792-c29fa68556d6")
+	)
+	(pad "4" smd roundrect
+		(at -3.325 1.905)
+		(size 2.4 0.75)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(thermal_bridge_angle 45)
+		(uuid "4bd2265b-1005-43e9-9c6a-66612b5198be")
+	)
+	(pad "5" smd roundrect
+		(at 3.325 1.905)
+		(size 2.4 0.75)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(thermal_bridge_angle 45)
+		(uuid "4e81ab2c-cad6-4d64-89b5-9f70063fc628")
+	)
+	(pad "6" smd roundrect
+		(at 3.325 0.635)
+		(size 2.4 0.75)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(thermal_bridge_angle 45)
+		(uuid "0c68061c-a53c-4361-ab8a-84039d85b598")
+	)
+	(pad "7" smd roundrect
+		(at 3.325 -0.635)
+		(size 2.4 0.75)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(thermal_bridge_angle 45)
+		(uuid "8c09ba7c-3aaa-4fe1-95a4-e2c17d6f3aa6")
+	)
+	(pad "8" smd roundrect
+		(at 3.325 -1.905)
+		(size 2.4 0.75)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(thermal_bridge_angle 45)
+		(uuid "c5882ff8-6079-4308-a889-9c6c56968ce4")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/../lib/dust-collection.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

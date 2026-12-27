@@ -20,7 +20,7 @@ adapter between gate controlling module and ball valve.
 
 ## What it does
 
-- Detects which machine is running from AC current (ACS712 hall sensors, RMS with
+- Detects which machine is running from AC current (ACS724 hall sensors, RMS with
   hysteresis) — no wiring changes to the machines beyond clamping the supply line.
 - Opens only the blast gate for that machine; when the machine stops, the gate is
   held open through the collector run-on and closes only after the relay drops
@@ -45,7 +45,7 @@ adapter between gate controlling module and ball valve.
                      ESP-NOW broadcast (XXTEA-encrypted, rolling code)
   esp32-dust-hub  ──────────────────────────────────────────────►  esp32-dust-gate1..4
   (Waveshare ESP32-C5-MINI-KIT)                                    (Seeed XIAO ESP32-C5)
-   • 4x ACS712-30A current sensors (ADC GPIO1/3/4/5)                • MG996R servo ball valve
+   • 4x ACS724-20AB current sensors (ADC GPIO1/3/4/5)               • MG996R servo ball valve
    • dust collector relay (GPIO10)                                  • cover entity (damper)
    • latching external switch (GPIO23): collector + one gate        • open/closed LEDs
    • collector-on LED (GPIO9)                                       • manual open push-button
@@ -66,7 +66,7 @@ adapter between gate controlling module and ball valve.
 
 ### Hub control logic
 
-Per line: `adc` (multi-sample average) → `ct_clamp` (AC RMS, cancels the ACS712 DC
+Per line: `adc` (multi-sample average) → `ct_clamp` (AC RMS, cancels the ACS724 DC
 offset) → `calibrate_linear` (volts → amps) → `analog_threshold` (`lineN_detect`:
 on/off hysteresis plus a short `delayed_off`). What the gates receive is a template
 wrapper `lineN_current` = detection OR the external switch on its configured gate,
@@ -163,8 +163,11 @@ Hub board (`KiCAD/dust-hub`):
 
 - 1× Waveshare ESP32-C5-MINI-KIT-U or -UM (external antenna — see below; the -UM comes with headers)
 - 1× Mean Well IRM-10-5 mains supply (5 V / 2 A) + T1A 250 V 5×20 mm fuse and two PCB fuse clips (Bel FC-203-22)
-- 4× ACS712 current sensor module (**prefer the 20 A part** — see note below)
+- 4× Allegro ACS724LLCTR-20AB current sensor, SOIC-8 (not the -20AU, which clips half the AC wave)
+- 6× 950-type screw terminal, 2 pole, 9.5 mm pitch, 300 V / 30 A (AC input, neutral and the four machines)
+- Bare 14 AWG copper wire for the hot bus, thinner wire for the four GND links
 - 4× 5.1 kΩ + 4× 10 kΩ divider resistors (1 % if possible) + 4× 100 nF capacitors
+- 4× 100 nF (sensor bypass) + 4× 1 nF (sensor filter) capacitors, 5 mm lead spacing
 - 1× 470 µF (10 V or more, low ESR) + 1× 100 nF capacitor on the 5 V output
 - 1× 1N5819 diode (USB protection, optional — see below)
 - 1× relay module rated for the collector motor
@@ -205,7 +208,7 @@ ADC2 conflicts with Wi-Fi.
 
 | Pin | Connector | Function |
 |---|---|---|
-| GPIO1, GPIO3, GPIO4, GPIO5 | U103..U106 | ACS712 line 1..4, via 5.1k/10k dividers |
+| GPIO1, GPIO3, GPIO4, GPIO5 | U103..U106 | ACS724 line 1..4, via 5.1k/10k dividers |
 | GPIO9 | J109 | "Collector on" indicator LED (330 Ω on board) |
 | GPIO10 | J106 | Dust collector relay module (1 = IN, 2 = +5 V, 3 = GND) |
 | GPIO23 | J107 | Latching external switch (to GND, `INPUT_PULLUP`, inverted): collector + gate `external_gate_num` |
@@ -217,10 +220,30 @@ GPIO27 (RGB LED) and GPIO28 (BOOT button).
 
 ![Hub schematic](media/hub-schematic.svg)
 
-The board takes 120 V AC on J101 and makes its own 5 V for the ESP32, the sensors
-and the relay module. The relay module's COM/NO contacts switch the collector's hot
-wire off-board; neutral and earth go straight to the motor. Each machine's supply
-wire runs through its ACS712 module's own screw terminal (IP+/IP−).
+One 120 V AC line comes in on J101 (1 = hot, 2 = neutral). It powers the board, which
+makes its own 5 V for the ESP32, the sensors and the relay module, and it supplies the
+machines. The hot goes unfused to pin 1 of J110..J113, through each line's sensor, and
+out on pin 2 to that machine. The machines' neutrals return on J102, where both pins
+are neutral; join the earths off-board. F101
+protects only the 5 V supply. The relay module's COM/NO contacts switch the
+collector's hot wire off-board; neutral and earth go straight to the motor.
+
+> **All machines on J110..J113 share this one line.** Feed it from a breaker of 15 A or
+> less, whatever number of machines you connect. The sensors clip at about 15.6 A RMS.
+> 240 V machines can't use these terminals; use a gate's own current sensor instead.
+
+Building the hub board:
+
+- Solder a bare 14 AWG copper wire along the hot bus on the copper side, from J101 to
+  J110. The milled copper alone is estimated to reach about 95 °C at 15 A.
+- Build up solder on the copper between each sensor and its terminal.
+- Mill off all copper around the mains tracks, up to the floating barrier strips. An
+  isolation cut alone leaves loose copper within a fraction of a millimetre of mains.
+- Mill the four slots under U103..U106 (2 mm wide).
+- The front copper layer holds only four GND links: fit them as wires, don't mill it.
+- Use nylon screws and standoffs in the two right-hand mounting holes.
+- The sensors give basic isolation only. Don't leave low-voltage wiring where it can be
+  touched.
 
 > **Disconnect mains before plugging USB into the hub.** The board carries live mains,
 > and the kit ties its 5 V pin straight to USB VBUS. After the first flash, use OTA.
@@ -353,9 +376,9 @@ and don't reuse the gate already set in `ct_gate_num`.
 
 5. Flash the hub and gate 4, then set that gate's thresholds as above.
 
-### ACS712 input chain (per line)
+### ACS724 input chain (per line)
 
-See the hub schematic above. For line 1: OUT → R101 (5.1 kΩ) → node A → R102 (10 kΩ) →
+See the hub schematic above. For line 1: VIOUT → R101 (5.1 kΩ) → node A → R102 (10 kΩ) →
 GND; node A feeds the ESP32 ADC pin, with C101 (100 nF) from node A to GND. Lines 2..4
 repeat it with R103..R108 and C102..C104. Sensor and ESP32 grounds must be common.
 
@@ -364,20 +387,16 @@ ADC's 3.3 V range. Don't leave it out — at high current the bare sensor output
 what the ESP32 pin can take. The capacitor sits close to the ESP32 pin; it quiets ADC
 sampling noise.
 
-The ACS712-30A puts out 66 mV/A around a 2.5 V idle midpoint at 5 V. After the divider
-that is **43.7 mV/A around ~1.66 V**, and ±30 A spans about 0.3–3.0 V.
-`calibrate_linear: 0.0437 -> 1.0` assumes this divider. Boards built with the earlier
-10 kΩ / 10 kΩ divider need `0.033 -> 1.0`.
+The ACS724-20AB puts out 100 mV/A around a 2.5 V idle midpoint at 5 V. After the divider
+that is **66.2 mV/A around ~1.66 V**, and ±20 A spans about 0.3–3.0 V.
+`calibrate_linear: 0.0662 -> 1.0` assumes this chip and divider.
 
-> **Prefer the ACS712-20A in most cases** — reserve the 30 A part for lines feeding
-> really high-powered machines. The 20 A part's 100 mV/A (66 mV/A after the divider) is
-> ~1.5× the 30 A part's, so the ESP32 ADC's own noise and step size count for less *in
-> amps*. The sensors' own noise in amps is about the same for both parts, so expect a
-> modest gain, not a full 1.5×. With a 20 A sensor, change `calibrate_linear` to
-> `0.0662 -> 1.0`. ±20 A of headroom covers most single-phase workshop machines.
+> **Earlier hub boards** have plug-in ACS712 modules instead. With ACS712-30A modules set
+> `0.0437 -> 1.0` on all four lines, or `0.033 -> 1.0` if the divider is 10 kΩ / 10 kΩ.
+> ACS712-20A modules use the same `0.0662 -> 1.0` as this board.
 
 > **Floating ADC pins read phantom amps.** That is noise RMS and is expected on
-> the bench with no sensors attached; it disappears once the low-impedance ACS712
+> the bench with no sensors attached; it disappears once the low-impedance ACS724
 > outputs are connected. Do not wire the real collector to the relay until the
 > sensors are in — phantom demand will run it.
 
@@ -584,7 +603,7 @@ each time it expires, even though ESP-NOW itself would have kept working.
 
 ## Deployment checklist
 
-- [ ] Wire the ACS712s and dividers; calibrate per-line thresholds against real draw.
+- [ ] Wire the machines through J110..J113; calibrate per-line thresholds against real draw.
 - [ ] Put the new hub's MAC in `dust_hub_mac` and reflash the gates.
 - [ ] Set each gate's servo trim.
 - [ ] Set `wifi_bssid_2g` and uncomment the bssid pin if the mesh mis-channels.
@@ -595,14 +614,14 @@ each time it expires, even though ESP-NOW itself would have kept working.
 
 ## Safety
 
-The hub board carries mains (AC input, fuse, power supply), the ACS712 sensors sit on
+The hub board carries mains (AC input, fuse, power supply), the ACS724 sensors sit on
 mains-voltage machine supply lines, and the relay switches a large induction motor. Do that wiring de-energized, to local code, and have it
 inspected if you are not qualified. The minimum-off lockout exists to protect the
 collector motor — do not shorten it without knowing what your motor tolerates.
 
 ## Credits
 
-The resistor, capacitor, diode and screw-terminal 3D models in
+The resistor, capacitor, diode, SOIC-8 and screw-terminal 3D models in
 `KiCAD/lib/dust-collection.3dshapes` are unmodified copies from the
 [KiCad 3D model library](https://gitlab.com/kicad/libraries/kicad-packages3D), by the
 KiCad community. The library is licensed under
@@ -614,3 +633,8 @@ exception.
 The ACS712 sensor model (`ACS712_Module.step`) is
 [ACS 712](https://grabcad.com/library/acs-712-1) by Walter Wieden, from GrabCAD. The
 licences above do not cover it.
+
+The 950 terminals use Degson's DG950-9.5-02P model, which is not in this repository
+because its redistribution terms are unclear. To see them in 3D, download the STEP file
+from [Degson's product page](https://www.degson.com/content/details_552_878725.html) and
+save it as `KiCAD/lib/dust-collection.3dshapes/Degson_DG950-9.5-02P.step`.

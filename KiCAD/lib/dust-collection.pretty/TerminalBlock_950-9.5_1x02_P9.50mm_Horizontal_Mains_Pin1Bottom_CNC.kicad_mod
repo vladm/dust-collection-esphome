@@ -1,0 +1,116 @@
+(footprint "TerminalBlock_950-9.5_1x02_P9.50mm_Horizontal_Mains_Pin1Bottom_CNC"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "As TerminalBlock_950-9.5_1x02_P9.50mm_Horizontal_Mains_CNC, with pin 1 and pin 2 swapped: wire entry on the right (+x), pin 1 at the bottom.")
+	(property "Reference" "REF**"
+		(at 0 -10.55 0)
+		(layer "F.SilkS")
+		(uuid "db528177-d2ca-4285-9d6f-05d1afd8f929")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "TerminalBlock_950-9.5_1x02_P9.50mm_Horizontal_Mains_Pin1Bottom_CNC"
+		(at 0 10.55 0)
+		(layer "F.Fab")
+		(uuid "38b2efe7-50ac-408d-b15d-39f2e2d78932")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "df34e793-54a0-4166-9a63-8c0d65f58eab")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "8c15df14-5d53-4d80-beee-207ec494fb18")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -6.55 -9.75)
+		(end 6.55 9.75)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "4689d913-d9dc-4a14-a338-b5cf18c32024")
+	)
+	(fp_rect
+		(start -6.3 -9.5)
+		(end 6.3 9.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "b1fc569e-499a-4c5b-8a26-3eb1e343993a")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 90)
+		(layer "F.Fab")
+		(uuid "f1ebf96d-d669-4785-8616-7fc880f3a761")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole roundrect
+		(at -0.8 4.75)
+		(size 4.6 4.6)
+		(drill 1.6)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(roundrect_rratio 0.05434782609)
+		(thermal_bridge_angle 45)
+		(uuid "6f409631-9d2f-4400-8027-3a3d2af2de75")
+	)
+	(pad "2" thru_hole circle
+		(at -0.8 -4.75)
+		(size 4.6 4.6)
+		(drill 1.6)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "cc6ae834-7237-449f-bb6a-1f8a98f3bb52")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/../lib/dust-collection.3dshapes/Degson_DG950-9.5-02P.step"
+		(offset
+			(xyz 3.6 21.65 12.09)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 180 0)
+		)
+	)
+)

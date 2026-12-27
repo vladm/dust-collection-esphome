@@ -9,3 +9,12 @@
 (rule "GND pour runs to the board edge"
   (condition "A.Type == 'Zone' && A.NetName == 'GND'")
   (constraint edge_clearance (min 0mm)))
+(rule "Sensor chip: mains pins to signal pins"
+  (condition "(A.NetName == 'Net-(J101-Pin_1)' || A.NetName == 'Net-(J11?-Pin_2)') && B.NetClass != 'Mains' && B.Type != 'Zone' && B.intersectsCourtyard('U10?')")
+  (constraint clearance (min 4.2mm)))
+(rule "Barrier track beside the hot bus and loads"
+  (condition "(A.NetName == 'Net-(J101-Pin_1)' || A.NetName == 'Net-(J11?-Pin_2)') && B.Type == 'Track' && B.NetName == ''")
+  (constraint clearance (min 4mm)))
+(rule "Hot bus to sensed loads: same phase"
+  (condition "A.NetName == 'Net-(J101-Pin_1)' && B.NetName == 'Net-(J11?-Pin_2)'")
+  (constraint clearance (min 0.5mm)))
