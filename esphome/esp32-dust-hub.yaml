@@ -71,7 +71,8 @@ substitutions:
 
   # --- Gate with its own current sensor (ct_fitted on that gate) ---
   ct_gate_num: "0"            # which gate (1-4) has it; 0 = none. Its MAC
-                              # goes in secrets as dust_ct_gate_mac
+                              # goes in secrets as dust_ct_gate_mac.
+                              # More than one: see README
   ct_gate_name: esp32-dust-gate${ct_gate_num}  # that gate's device_name
   ct_link_timeout_ms: "15000" # gate silent this long -> machine counts as
                               # stopped (several ct_broadcast_intervals)

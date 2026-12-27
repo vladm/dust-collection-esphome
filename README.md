@@ -280,6 +280,79 @@ To use it:
 
 Leave `ct_fitted` at `"false"` on gates without a clamp: their ADC pin floats.
 
+#### Adding another gate with a sensor
+
+The hub config takes one sensor gate; each further one needs its own copy of the hub
+blocks below, so that one gate going silent doesn't affect the others. Gates without a
+sensor need nothing here: the hub broadcasts to them and doesn't need their MACs.
+
+The example adds gate 4. For another gate, change every `4` in the names and in `== 4`,
+and don't reuse the gate already set in `ct_gate_num`.
+
+1. On gate 4, set `ct_fitted: "true"`. Its `device_name` must match the `provider` name
+   used below.
+2. In `secrets.yaml`, add gate 4's MAC (from its boot log, uppercase). If you commit the
+   hub change, add a dummy MAC to `secrets.yaml-sample.txt` too, or CI fails:
+
+   ```yaml
+   dust_ct_gate4_mac: "AA:BB:CC:44:55:67"
+   ```
+
+3. In `esp32-dust-hub.yaml`, add these entries to the lists that are already there (don't
+   repeat the top-level keys):
+
+   ```yaml
+   espnow:
+     peers:
+       - !secret dust_ct_gate4_mac
+
+   packet_transport:
+     - platform: espnow
+       providers:
+         - name: esp32-dust-gate4
+           encryption: !secret espnow_psk
+
+   globals:
+     - id: last_ct4_rx_ms
+       type: uint32_t
+       restore_value: no
+       initial_value: '0'
+
+   sensor:
+     - platform: packet_transport
+       transport_id: valve_link
+       provider: esp32-dust-gate4
+       remote_id: heartbeat
+       id: ct4_heartbeat_rx
+       internal: true
+       on_value:
+         - lambda: 'id(last_ct4_rx_ms) = millis();'
+
+   binary_sensor:
+     - platform: packet_transport
+       transport_id: valve_link
+       provider: esp32-dust-gate4
+       remote_id: ct_running
+       id: ct4_running_rx
+       internal: true
+     - platform: template
+       id: ct4_demand
+       internal: true
+       lambda: |-
+         return id(ct4_running_rx).state &&
+                (millis() - id(last_ct4_rx_ms)) < ${ct_link_timeout_ms};
+   ```
+
+4. In the hub's `line4_detect`, add the new gate to the lambda:
+
+   ```yaml
+   lambda: |-
+     return id(line4_sensed).state || id(ct4_demand).state ||
+            (id(ct_demand).state && ${ct_gate_num} == 4);
+   ```
+
+5. Flash the hub and gate 4, then set that gate's thresholds as above.
+
 ### ACS712 input chain (per line)
 
 See the hub schematic above. For line 1: OUT → R101 (5.1 kΩ) → node A → R102 (10 kΩ) →
@@ -422,7 +495,7 @@ Hub, in `esp32-dust-hub.yaml`:
 | `collector_min_off` | 30–60 s | Minimum-off lockout, written as a plain number of seconds; follow the motor's starts-per-hour rating |
 | `reconcile_interval` | 5–10 s | Full-state broadcast |
 | `heartbeat_interval` | 1–3 s | Heartbeat publish |
-| `ct_gate_num` | `0`–`4` | Gate with its own current sensor; `0` = none |
+| `ct_gate_num` | `0`–`4` | Gate with its own current sensor; `0` = none. For more than one, see [Adding another gate with a sensor](#adding-another-gate-with-a-sensor) |
 | `ct_link_timeout_ms` | 10–30 s, in ms | Silence before that gate's machine counts as stopped; allow several `ct_broadcast_interval`s |
 
 Gate, in `esp32-dust-gate.yaml`:
