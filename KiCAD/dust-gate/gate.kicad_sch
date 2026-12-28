@@ -4143,7 +4143,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "dust-collection:CP_Radial_D10.0mm_P5.00mm_CNC"
+		(property "Footprint" "dust-collection:CP_Radial_D8.0mm_P3.50mm"
 			(at 88.9 77.47 0)
 			(hide yes)
 			(show_name no)
